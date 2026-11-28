@@ -1470,8 +1470,9 @@ function agDay(pros){
 function agWeek(pros){
   const start=mondayOf(S.agDay); const today=new Date().toISOString().slice(0,10);
   const wrap=EL('div','agwrap'); wrap.appendChild(agGridTime());
+  const larg=Math.max(150, pros.length*66); // coluna cresce com o nº de profissionais (3-4 no mesmo horário cabem)
   for(let i=0;i<7;i++){
-    const day=addDays(start,i); const col=EL('div','agcol wk');
+    const day=addDays(start,i); const col=EL('div','agcol wk'); col.style.minWidth=larg+'px';
     const hh=EL('div','agh'); if(day===today)hh.style.color='var(--gold)';
     const dd=new Date(day+'T00:00:00');
     hh.textContent=dd.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')+' '+String(dd.getDate()).padStart(2,'0');
