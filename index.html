@@ -1405,6 +1405,17 @@ function viewAgenda(){
   [prev,lab,next,hoje,tog].forEach(e=>bar.appendChild(e));
   const sp=EL('div');sp.style.marginLeft='auto';bar.appendChild(sp);bar.appendChild(trava);bar.appendChild(add);
   w.appendChild(bar);
+  // liga/desliga da confirmação automática (véspera 21h) — só admin/sócia
+  if(isAdmin()||isSocia()){
+    const on=S.config.confirmacao_auto!==false;
+    const cfRow=EL('div');cfRow.style.cssText='margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+    const cf=EL('button','btn ghost sm',(on?'🔔 Confirmação automática: LIGADA':'🔕 Confirmação automática: DESLIGADA'));
+    cf.style.borderColor=on?'var(--gold)':'var(--line2)'; cf.style.color=on?'var(--gold)':'var(--muted)';
+    cf.onclick=async()=>{ const novo=!(S.config.confirmacao_auto!==false); S.config.confirmacao_auto=novo; await sb.from('studio_config').update({confirmacao_auto:novo}).eq('id',1); render(); };
+    cfRow.appendChild(cf);
+    cfRow.appendChild(Object.assign(EL('span','muted'),{style:'font-size:12px',textContent:'Manda às 21h confirmando os horários de amanhã'}));
+    w.appendChild(cfRow);
+  }
   const pros=S.pros.filter(p=>p.presta_servico!==false);
   if(!pros.length){w.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:14px',textContent:'Cadastre profissionais na aba Equipe primeiro.'}));return w;}
   w.appendChild(sem?agWeek(pros):agDay(pros));
