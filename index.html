@@ -610,6 +610,32 @@ function diasDesdeVisita(l){ return l.realizado_em?Math.floor((Date.now()-new Da
 function realizouFiltrados(items){ const f=String(S.fRealizou||'90'); if(f==='todas')return items; const lim=Date.now()-(Number(f)||90)*864e5; return items.filter(l=>l.realizado_em && new Date(l.realizado_em).getTime()>=lim); }
 const contaDias=(items,key)=>key==='todas'?items.length:items.filter(l=>l.realizado_em&&(Date.now()-new Date(l.realizado_em).getTime())<Number(key)*864e5).length;
 const F_OPTS=[['7','7 dias'],['30','30 dias'],['90','90 dias'],['todas','Todas']];
+// filtro do funil: profissional / serviço / origem (estilo Kairo)
+function funilFiltroAtivo(){ const f=S.funilFiltros||{}; return !!(f.profissional||f.servico||f.origem); }
+function leadPassaFiltro(l){ const f=S.funilFiltros||{};
+  if(!funilFiltroAtivo()) return true;
+  if(f.origem && (l.origem||'')!==f.origem) return false;
+  if(f.profissional||f.servico){ const servs=servicosDoLead(l.id);
+    if(f.profissional && !servs.some(a=>a.profissional_id===f.profissional)) return false;
+    if(f.servico && !servs.some(a=>a.servico_id===f.servico)) return false;
+  }
+  return true;
+}
+function openFunilFiltros(){
+  const f=S.funilFiltros||{};
+  const m=EL('div','modal'); m.appendChild(EL('h3',null,'Filtrar o funil'));
+  const proOpts=[['','Todas as profissionais']].concat(S.pros.filter(p=>p.presta_servico!==false).map(p=>[p.id,p.nome]));
+  const servOpts=[['','Qualquer serviço']].concat(S.servicos.slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(s=>[s.id,s.nome]));
+  const origens=[...new Set(S.leads.map(l=>l.origem).filter(Boolean))].sort();
+  const origOpts=[['','Todas as origens']].concat(origens.map(o=>[o,o]));
+  const selP=sel(proOpts,f.profissional||''); const selS=sel(servOpts,f.servico||''); const selO=sel(origOpts,f.origem||'');
+  m.appendChild(field('Profissional',selP)); m.appendChild(field('Serviço',selS)); m.appendChild(field('Origem',selO));
+  const act=EL('div','mactions');
+  const limpar=EL('button','btn ghost','Limpar');limpar.style.marginRight='auto';limpar.onclick=()=>{S.funilFiltros={};ov.remove();render();};
+  const ver=EL('button','btn','Ver resultados');ver.onclick=()=>{ S.funilFiltros={profissional:selP.value||null,servico:selS.value||null,origem:selO.value||null}; ov.remove(); render(); };
+  act.appendChild(limpar);act.appendChild(ver);m.appendChild(act);
+  const ov=overlay(m);
+}
 // cliente que fez procedimento, sem retorno marcado: amarelo 10-19 dias, vermelho 20+ dias sem ir ao estúdio
 function atencaoBucket(l){ if(l.etapa==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); if(d>=20)return 'vermelho'; if(d>=10)return 'amarelo'; } return null; }
 // marco de dias sem ir ao estúdio: 10,15,20,25,30 (0 = sem alerta)
@@ -648,6 +674,14 @@ function viewFunil(){
     results.style.display='block';
   };
   sbx.appendChild(searchBox(si)); sbx.appendChild(results); w.appendChild(sbx);
+  // botão de filtros (profissional / serviço / origem)
+  const filtRow=EL('div');filtRow.style.cssText='display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap';
+  const ativo=funilFiltroAtivo();
+  const fbtn=EL('button','btn ghost sm',(ativo?'⚙ Filtros ativos':'⚙ Filtros'));
+  if(ativo){fbtn.style.borderColor='var(--gold)';fbtn.style.color='var(--gold)';}
+  fbtn.onclick=openFunilFiltros; filtRow.appendChild(fbtn);
+  if(ativo){ const lp=EL('button','btn ghost sm','Limpar filtro');lp.onclick=()=>{S.funilFiltros={};render();};filtRow.appendChild(lp); }
+  w.appendChild(filtRow);
   // alertas no topo — SÓ aparecem quando têm gente
   const reativar=S.leads.filter(l=>l.etapa==='followup');  // 1º contato, nunca agendou, sumiu -> reativar
   const byMarco={10:[],15:[],20:[],25:[],30:[]};
@@ -687,7 +721,7 @@ function viewFunil(){
     if(!S.funilEtapa||!ETAPAS.some(e=>e.k===S.funilEtapa)) S.funilEtapa='conversa';
     let idx=ETAPAS.findIndex(e=>e.k===S.funilEtapa); if(idx<0){idx=0;S.funilEtapa=ETAPAS[0].k;}
     const cur=ETAPAS[idx];
-    const curItems=S.leads.filter(l=>(l.etapa||'lead')===cur.k);
+    const curItems=S.leads.filter(l=>(l.etapa||'lead')===cur.k && leadPassaFiltro(l));
     if(cur.k==='retorno') curItems.sort((a,b)=>(a.retorno||'9999-99-99').localeCompare(b.retorno||'9999-99-99'));
     if(cur.k==='followup') curItems.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
     if(cur.k==='realizou') curItems.sort((a,b)=>diasDesdeVisita(b)-diasDesdeVisita(a)); // mais tempo sem ir no topo (atenção)
@@ -698,7 +732,7 @@ function viewFunil(){
     const selBtn=EL('button','btn ghost');selBtn.style.cssText='flex:1;display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px';
     selBtn.innerHTML='<span>'+cur.l+'</span><span class="muted" style="font-weight:600">'+curItems.length+' ▾</span>';
     selBtn.onclick=()=>{ const menu=EL('div');menu.style.cssText='position:absolute;left:44px;right:44px;top:46px;background:var(--surface);border:1px solid var(--line2);border-radius:12px;box-shadow:var(--shadow);z-index:20;overflow:hidden;max-height:60vh;overflow-y:auto';
-      ETAPAS.forEach(e=>{const n=S.leads.filter(l=>(l.etapa||'lead')===e.k).length;const row=EL('div');row.style.cssText='display:flex;justify-content:space-between;padding:13px 16px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--line)'+(e.k===cur.k?';background:var(--goldsoft);font-weight:700':'');row.innerHTML='<span>'+e.l+'</span><b>'+n+'</b>';row.onclick=()=>{S.funilEtapa=e.k;render();};menu.appendChild(row);});
+      ETAPAS.forEach(e=>{const n=S.leads.filter(l=>(l.etapa||'lead')===e.k && leadPassaFiltro(l)).length;const row=EL('div');row.style.cssText='display:flex;justify-content:space-between;padding:13px 16px;cursor:pointer;font-size:14px;border-bottom:1px solid var(--line)'+(e.k===cur.k?';background:var(--goldsoft);font-weight:700':'');row.innerHTML='<span>'+e.l+'</span><b>'+n+'</b>';row.onclick=()=>{S.funilEtapa=e.k;render();};menu.appendChild(row);});
       selRow.appendChild(menu); const cl=(ev)=>{if(!menu.contains(ev.target)&&ev.target!==selBtn){menu.remove();document.removeEventListener('click',cl);}};setTimeout(()=>document.addEventListener('click',cl),0); };
     selRow.appendChild(prev);selRow.appendChild(selBtn);selRow.appendChild(next);
     w.appendChild(selRow);
@@ -721,7 +755,7 @@ function viewFunil(){
     col.ondragover=ev=>{ev.preventDefault();col.classList.add('drop')};
     col.ondragleave=()=>col.classList.remove('drop');
     col.ondrop=ev=>{ev.preventDefault();col.classList.remove('drop');const id=ev.dataTransfer.getData('text/plain');const ld=S.leads.find(x=>x.id===id);if(ld&&ld.etapa!==e.k)move(ld,e.k)};
-    const items=S.leads.filter(l=>(l.etapa||'lead')===e.k);
+    const items=S.leads.filter(l=>(l.etapa||'lead')===e.k && leadPassaFiltro(l));
     if(e.k==='retorno') items.sort((a,b)=>(a.retorno||'9999-99-99').localeCompare(b.retorno||'9999-99-99')); // mais perto da data no topo
     if(e.k==='followup') items.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
     if(e.k==='realizou') items.sort((a,b)=>diasDesdeVisita(b)-diasDesdeVisita(a)); // mais tempo sem ir no topo (atenção)
