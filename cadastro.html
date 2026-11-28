@@ -52,7 +52,7 @@ button:disabled{opacity:.6;cursor:default}
       <label>Instagram <span class="opt">(opcional)</span></label>
       <input id="insta" type="text" placeholder="@seu.usuario">
       <label>Data de nascimento</label>
-      <input id="nasc" type="date">
+      <input id="nasc" type="text" inputmode="numeric" maxlength="10" placeholder="dd/mm/aaaa">
       <div class="hint">É com isso que a gente te manda um mimo no seu dia 🎂</div>
       <label>E-mail <span class="opt">(opcional)</span></label>
       <input id="email" type="email" placeholder="seu@email.com">
@@ -69,14 +69,19 @@ const tel0=qs.get("tel")||qs.get("telefone")||"";
 if(tel0) document.getElementById("tel").value=tel0;
 const nome0=qs.get("nome"); if(nome0) document.getElementById("nome").value=nome0;
 const form=document.getElementById("form"),btn=document.getElementById("btn"),err=document.getElementById("err");
+// data no padrão BR, digitável (dd/mm/aaaa)
+const nascEl=document.getElementById("nasc");
+nascEl.addEventListener("input",()=>{let v=nascEl.value.replace(/\D/g,"").slice(0,8); if(v.length>=5)v=v.slice(0,2)+"/"+v.slice(2,4)+"/"+v.slice(4); else if(v.length>=3)v=v.slice(0,2)+"/"+v.slice(2); nascEl.value=v;});
+const nascISO=()=>{const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(nascEl.value.trim()); if(!m)return null; const d=+m[1],mo=+m[2],y=+m[3]; if(d<1||d>31||mo<1||mo>12||y<1900||y>2100)return null; return m[3]+"-"+m[2]+"-"+m[1];};
 form.addEventListener("submit",async(e)=>{
   e.preventDefault(); err.textContent="";
   const nome=document.getElementById("nome").value.trim();
   const tel=document.getElementById("tel").value.trim();
   if(!nome){err.textContent="Preenche seu nome, por favor.";return;}
   if(tel.replace(/\D/g,"").length<10){err.textContent="Confere o WhatsApp (DDD + número).";return;}
+  if(nascEl.value.trim() && !nascISO()){err.textContent="Confere a data de nascimento (dd/mm/aaaa).";return;}
   btn.disabled=true; btn.textContent="Enviando…";
-  const body={nome,telefone:tel,instagram:document.getElementById("insta").value.trim(),nascimento:document.getElementById("nasc").value||null,email:document.getElementById("email").value.trim()};
+  const body={nome,telefone:tel,instagram:document.getElementById("insta").value.trim(),nascimento:nascISO(),email:document.getElementById("email").value.trim()};
   try{
     const r=await fetch(FN,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body)});
     const j=await r.json().catch(()=>({}));
