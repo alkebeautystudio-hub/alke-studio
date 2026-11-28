@@ -1515,12 +1515,15 @@ function openConfigConfirma(){
   m.appendChild(field('2 — Confirmação do horário (quando JÁ tem cadastro)',taHora));
   const taMais=document.createElement('textarea');taMais.rows=2;taMais.value=cfg.msg_agend_mais||MSG_AGEND_MAIS_DEF;taMais.style.cssText=taCss;
   m.appendChild(field('3 — Quando marca MAIS um horário no mesmo dia',taMais));
+  const taRem=document.createElement('textarea');taRem.rows=2;taRem.value=cfg.msg_agend_remarcado||MSG_AGEND_REMARCADO_DEF;taRem.style.cssText=taCss;
+  m.appendChild(field('4 — Quando REMARCA (muda a data/hora de um horário)',taRem));
   // explicação de quando cada uma é enviada (pra todo mundo entender e não confundir)
   const exp=EL('div');exp.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:12.5px;line-height:1.55;color:var(--muted)';
   exp.innerHTML='<b style="color:var(--ink)">Quando cada uma é enviada:</b><br>'+
     '<b>1</b> — na <b>1ª vez</b> que agenda no dia, enquanto ela <b>não tem cadastro</b> (vai o link pra ela preencher).<br>'+
     '<b>2</b> — na <b>1ª vez</b> que agenda no dia, quando ela <b>já tem cadastro</b> (só o horário).<br>'+
     '<b>3</b> — quando marca <b>mais um horário no mesmo dia</b> (não repete o link).<br>'+
+    '<b>4</b> — quando você <b>remarca</b> (muda a data/hora de um horário já existente).<br>'+
     '<span style="color:var(--gold)">O link continua indo (na 1ª do dia) <b>até ela preencher</b>. Depois disso, nunca mais link — só o horário.</span>';
   m.appendChild(exp);
   // ===== seção 2: confirmação da véspera =====
@@ -1541,7 +1544,7 @@ function openConfigConfirma(){
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{ save.textContent='Salvando…';
     const novas=tas.map(t=>t.value.trim()).filter(Boolean);
-    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF)};
+    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF),msg_agend_remarcado:(taRem.value.trim()||MSG_AGEND_REMARCADO_DEF)};
     S.config=Object.assign({},S.config,upd);
     try{ await sb.from('studio_config').update(upd).eq('id',1); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); render();
@@ -1702,7 +1705,8 @@ function openAgendamento(ag,prefill){
     }catch(_){}
     ov.remove(); await loadAll();
     if(leadId){ await recomputeEtapa(leadId); await loadAll(); }
-    if(!isEdit && leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome); }catch(_){} } // só em agendamento NOVO (remarcar não dispara mensagem)
+    if(!isEdit && leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome); }catch(_){} } // agendamento NOVO -> mensagem de agendamento
+    else if(isEdit && leadId && ag && ag.inicio!==row.inicio){ try{ await enviarRemarcado(leadId, row.inicio, (proById(proId)||{}).nome); }catch(_){} } // remarcou (mudou data/hora) -> aviso de remarcado
     render();
   };
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
@@ -1962,6 +1966,17 @@ function temCadastroBasico(l){ const nomeOk=l.nome && !/^Cliente \d{4}$/.test(l.
 const MSG_AGEND_LINK_DEF='Seu horário está agendado para [data] às [hora] com a [profissional].\n\nPara concluir e garantir as condições exclusivas do nosso estúdio, preencha aqui:\n[link]';
 const MSG_AGEND_HORA_DEF='Seu horário está agendado para [data] às [hora] com a [profissional]. 💛';
 const MSG_AGEND_MAIS_DEF='Você marcou mais um horário! 💛 Fica também [data] às [hora] com a [profissional].';
+const MSG_AGEND_REMARCADO_DEF='Seu horário foi remarcado para [data] às [hora] com a [profissional]. 💛';
+// avisa a cliente quando o horário é REMARCADO (muda data/hora) — sem link, sem contar como "mais um"
+async function enviarRemarcado(leadId, inicioISO, proNome){
+  const l=S.leads.find(x=>x.id===leadId); if(!l||!l.telefone) return;
+  const tel=l.telefone.replace(/\D/g,''); if(tel.length<10) return;
+  let dataStr='',horaStr=''; try{ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt);} }catch(_){}
+  if(!dataStr) return;
+  const cfg=S.config||{};
+  const msg=String(cfg.msg_agend_remarcado||MSG_AGEND_REMARCADO_DEF).replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'');
+  await fzapCall('send',{phone:tel,body:msg});
+}
 async function enviarLinkCadastro(leadId, inicioISO, proNome){
   const l=S.leads.find(x=>x.id===leadId); if(!l||!l.telefone) return;
   const tel=l.telefone.replace(/\D/g,''); if(tel.length<10) return;
