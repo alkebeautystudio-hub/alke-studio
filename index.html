@@ -893,6 +893,15 @@ function openLead(id){
   const agb=EL('button','btn','Agendar');agb.style.flex='1';agb.onclick=()=>{ov.remove();openAgendamento(null,{lead_id:id,cliente_nome:l.nome,cliente_telefone:l.telefone});};topact.appendChild(agb);
   if(telK){const ac=EL('button','btn ghost','Abrir conversa');ac.style.flex='1';ac.onclick=()=>{ov.remove();S.convSel=l.telefone;S.tab='conversas';renderShell();render();};topact.appendChild(ac);}
   m.appendChild(topact);
+  // link de cadastro pra copiar e mandar (só quando ela ainda não completou)
+  if(telK && !(l.cadastro_completo || temCadastroBasico(l))){
+    const lb=EL('button','btn ghost sm','📋 Copiar link de cadastro');lb.style.cssText='width:100%;margin-bottom:12px';
+    lb.onclick=async()=>{ const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+telK.replace(/^55/,'');
+      try{ await navigator.clipboard.writeText(link); lb.textContent='✓ Link copiado!'; }
+      catch(_){ const t=document.createElement('textarea');t.value=link;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.focus();t.select();try{document.execCommand('copy');lb.textContent='✓ Link copiado!';}catch(e){lb.textContent='Copie à mão';}document.body.removeChild(t); }
+      setTimeout(()=>{lb.textContent='📋 Copiar link de cadastro';},2000); };
+    m.appendChild(lb);
+  }
   // etapa (seletor compacto)
   const etRow=EL('div');etRow.style.cssText='margin-bottom:14px;position:relative';
   const curEt=ETAPAS.find(e=>e.k===(l.etapa||'lead'))||ETAPAS[0];
