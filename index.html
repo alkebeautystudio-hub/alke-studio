@@ -606,6 +606,7 @@ function soon(t,d){const w=EL('div');w.appendChild(pageHead(t));const s=EL('div'
 // ---------- FUNIL ----------
 function diasSemResposta(l){ const k=(l.telefone||'').replace(/\D/g,''); const c=k&&(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===k); const base=c&&c.ultima_em?new Date(c.ultima_em):(l.atualizado_em?new Date(l.atualizado_em):null); if(!base)return -1; return Math.floor((Date.now()-base.getTime())/864e5); }
 function diasDesdeVisita(l){ return l.realizado_em?Math.floor((Date.now()-new Date(l.realizado_em))/864e5):-1; }
+const ehRecente=l=>!!(l.realizado_em && (Date.now()-new Date(l.realizado_em).getTime()) < 90*864e5); // atendida nos últimos 90 dias
 // cliente que fez procedimento, sem retorno marcado: amarelo 10-19 dias, vermelho 20+ dias sem ir ao estúdio
 function atencaoBucket(l){ if(l.etapa==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); if(d>=20)return 'vermelho'; if(d>=10)return 'amarelo'; } return null; }
 // marco de dias sem ir ao estúdio: 10,15,20,25,30 (0 = sem alerta)
@@ -697,9 +698,19 @@ function viewFunil(){
       selRow.appendChild(menu); const cl=(ev)=>{if(!menu.contains(ev.target)&&ev.target!==selBtn){menu.remove();document.removeEventListener('click',cl);}};setTimeout(()=>document.addEventListener('click',cl),0); };
     selRow.appendChild(prev);selRow.appendChild(selBtn);selRow.appendChild(next);
     w.appendChild(selRow);
+    // "Realizou"/"Não veio" crescem muito: por padrão mostra só recentes (90d), com botão "Todas"
+    let shown=curItems;
+    if(cur.k==='realizou'||cur.k==='naoveio'){
+      const rec=curItems.filter(ehRecente); shown=(S.fRealizou==='todas')?curItems:rec;
+      const fr=EL('div');fr.style.cssText='display:flex;gap:8px;margin-top:10px';
+      const mk=(key,label,n)=>{const on=((S.fRealizou||'recentes')===key);const b=EL('button','achip'+(on?' on gold':''));b.style.cssText='font-size:12.5px;padding:7px 12px';b.innerHTML='<span class="ct">'+n+'</span> '+label;b.onclick=()=>{S.fRealizou=key;render();};return b;};
+      fr.appendChild(mk('recentes','Recentes (90 dias)',rec.length));
+      fr.appendChild(mk('todas','Todas',curItems.length));
+      w.appendChild(fr);
+    }
     const list=EL('div');list.style.cssText='display:flex;flex-direction:column;gap:10px;margin-top:12px';
-    if(!curItems.length) list.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma cliente nesta etapa.',style:'padding:24px;text-align:center;font-size:14px'}));
-    curItems.forEach(l=>list.appendChild(cardLead(l)));
+    if(!shown.length) list.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma cliente aqui.',style:'padding:24px;text-align:center;font-size:14px'}));
+    shown.forEach(l=>list.appendChild(cardLead(l)));
     w.appendChild(list); return w;
   }
   const board=EL('div','board');
@@ -712,9 +723,13 @@ function viewFunil(){
     if(e.k==='retorno') items.sort((a,b)=>(a.retorno||'9999-99-99').localeCompare(b.retorno||'9999-99-99')); // mais perto da data no topo
     if(e.k==='followup') items.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
     if(e.k==='realizou'||e.k==='naoveio') items.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
-    const h=EL('div','colh'); h.appendChild(EL('b',null,e.l)); h.appendChild(EL('span','pill',String(items.length))); col.appendChild(h);
+    let itens=items;
+    if((e.k==='realizou'||e.k==='naoveio') && S.fRealizou!=='todas') itens=items.filter(ehRecente);
+    const h=EL('div','colh'); h.appendChild(EL('b',null,e.l)); h.appendChild(EL('span','pill',String(itens.length)));
+    if((e.k==='realizou'||e.k==='naoveio') && items.length>itens.length || (e.k==='realizou'||e.k==='naoveio')&&S.fRealizou==='todas'){ const tg=EL('button','pill');tg.style.cssText='cursor:pointer;border-color:var(--gold);color:var(--gold)';tg.textContent=(S.fRealizou==='todas'?'recentes':'todas '+items.length);tg.onclick=()=>{S.fRealizou=(S.fRealizou==='todas'?'recentes':'todas');render();};h.appendChild(tg);}
+    col.appendChild(h);
     const cc=EL('div','cards');
-    items.forEach(l=>cc.appendChild(cardLead(l)));
+    itens.forEach(l=>cc.appendChild(cardLead(l)));
     col.appendChild(cc); board.appendChild(col);
   });
   w.appendChild(board); return w;
@@ -1365,7 +1380,7 @@ function aniversariantesPanel(){
 }
 // ---------- EQUIPE (admin) ----------
 // ---------- AGENDA ----------
-const AG0=8, AG1=21, HPX=54;
+const AG0=8, AG1=22, HPX=54;
 const hhmm=dt=>String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const mondayOf=d=>{const x=new Date(d+'T00:00:00');const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);return x.toISOString().slice(0,10)};
