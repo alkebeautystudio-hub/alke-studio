@@ -1443,6 +1443,16 @@ function openConfigConfirma(){
   const cfg=S.config||{};
   const m=EL('div','modal big'); m.appendChild(EL('h3',null,'Mensagens automáticas'));
   m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:'Edite aqui e já passa a valer — não precisa pedir pra ninguém.'}));
+  // link de cadastro genérico pra copiar e mandar
+  const linkCad='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html';
+  const lr=EL('div');lr.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap';
+  const lrL=EL('div');lrL.style.cssText='flex:1;min-width:0';
+  lrL.appendChild(Object.assign(EL('div'),{textContent:'Link de cadastro',style:'font-weight:700;font-size:13px'}));
+  lrL.appendChild(Object.assign(EL('div'),{textContent:linkCad,style:'font-size:11.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
+  lr.appendChild(lrL);
+  const cpb=EL('button','btn ghost sm','📋 Copiar');cpb.style.flex='0 0 auto';
+  cpb.onclick=async()=>{ try{ await navigator.clipboard.writeText(linkCad); cpb.textContent='✓ Copiado'; }catch(_){ const t=document.createElement('textarea');t.value=linkCad;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.focus();t.select();try{document.execCommand('copy');cpb.textContent='✓ Copiado';}catch(e){cpb.textContent='erro';}document.body.removeChild(t); } setTimeout(()=>cpb.textContent='📋 Copiar',1600); };
+  lr.appendChild(cpb); m.appendChild(lr);
   // ===== seção 1: mensagens AO AGENDAR =====
   m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:14px 0 2px',textContent:'Ao agendar'}));
   m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:-2px',textContent:'Marcadores automáticos: [data], [hora] e [link]. Leva data + hora (pode ser outro dia).'}));
