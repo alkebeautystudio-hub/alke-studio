@@ -1702,7 +1702,7 @@ function openAgendamento(ag,prefill){
     }catch(_){}
     ov.remove(); await loadAll();
     if(leadId){ await recomputeEtapa(leadId); await loadAll(); }
-    if(leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome); }catch(_){} }
+    if(!isEdit && leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome); }catch(_){} } // só em agendamento NOVO (remarcar não dispara mensagem)
     render();
   };
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
