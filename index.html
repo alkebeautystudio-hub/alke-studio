@@ -1974,7 +1974,7 @@ async function enviarRemarcado(leadId, inicioISO, proNome, svNome){
   let dataStr='',horaStr=''; try{ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt);} }catch(_){}
   if(!dataStr) return;
   const cfg=S.config||{};
-  const msg=String(cfg.msg_agend_remarcado||MSG_AGEND_REMARCADO_DEF).replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servico\]/gi,svNome||'');
+  const msg=String(cfg.msg_agend_remarcado||MSG_AGEND_REMARCADO_DEF).replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servi[cç]o\]/gi,svNome||'');
   await fzapCall('send',{phone:tel,body:msg});
 }
 async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
@@ -1985,7 +1985,7 @@ async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
   if(!dataStr) return; // sem data válida, não manda
   const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+tel.replace(/^55/,'');
   const cfg=S.config||{};
-  const fill=(t)=>String(t||'').replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servico\]/gi,svNome||'').replace(/\[link\]/gi,link);
+  const fill=(t)=>String(t||'').replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servi[cç]o\]/gi,svNome||'').replace(/\[link\]/gi,link);
   const temCad = l.cadastro_completo || temCadastroBasico(l);
   const recente = l.link_cadastro_em && (Date.now()-new Date(l.link_cadastro_em).getTime()) < 20*3600*1000; // já mandou msg de agendamento nas últimas 20h (= 2º do dia)
   let msg;
