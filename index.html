@@ -1478,11 +1478,18 @@ function viewAgenda(){
   const lab=EL('b'); lab.style.cssText='font-size:16px;min-width:170px;text-align:center;font-weight:600';
   if(sem){const s=mondayOf(S.agDay);lab.textContent=brDate(s,{day:'2-digit',month:'short'})+' – '+brDate(addDays(s,6),{day:'2-digit',month:'short'});}
   else {lab.textContent=brDate(S.agDay,{weekday:'long',day:'2-digit',month:'long'});lab.style.textTransform='capitalize';}
+  // clicar na data abre o calendário pra pular direto pro dia (em semana, vai pra semana daquele dia)
+  lab.style.cursor='pointer'; lab.title='Clique pra escolher uma data';
+  const labWrap=EL('div'); labWrap.style.cssText='position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:170px';
+  const picker=document.createElement('input'); picker.type='date'; picker.value=S.agDay;
+  picker.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0';
+  picker.onchange=()=>{ if(picker.value){ S.agDay=picker.value; render(); } };
+  labWrap.appendChild(lab); labWrap.appendChild(picker);
   const tog=EL('div','segtog');
   [['dia','Dia'],['semana','Semana']].forEach(([k,l])=>{const b=EL('button',S.agView===k?'on':'',l);b.onclick=()=>{S.agView=k;render()};tog.appendChild(b)});
   const trava=EL('button','btn ghost','🔒 Travar'); trava.onclick=()=>openBloqueio(null,{});
   const add=EL('button','btn','+ Agendar'); add.onclick=()=>openAgendamento(null,{});
-  [prev,lab,next,hoje,tog].forEach(e=>bar.appendChild(e));
+  [prev,labWrap,next,hoje,tog].forEach(e=>bar.appendChild(e));
   const sp=EL('div');sp.style.marginLeft='auto';bar.appendChild(sp);bar.appendChild(trava);bar.appendChild(add);
   w.appendChild(bar);
   // confirmação automática (véspera) — só admin/sócia: liga/desliga rápido + configurar
