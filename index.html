@@ -1424,10 +1424,10 @@ function viewAgenda(){
   return w;
 }
 const MSGS_CONFIRMA_DEFAULT=[
-  'Oi! Passando pra confirmar seu horário de amanhã às [hora]. Tá tudo certo? 💛',
-  'Boa noite! Seu atendimento está marcado pra amanhã às [hora]. Podemos confirmar? 😊',
-  'Oi! Só confirmando: amanhã temos nosso horário às [hora]. Tudo certo por aí? ✨',
-  'Lembretinho do seu horário de amanhã às [hora] 💛 Posso confirmar?'
+  'Oi! Passando pra confirmar: amanhã você tem [horarios]. Tá tudo certo? 💛',
+  'Boa noite! Amanhã você tem [horarios]. Podemos confirmar? 😊',
+  'Oi! Só confirmando seus horários de amanhã: [horarios]. Tudo certo por aí? ✨',
+  'Lembretinho dos seus horários de amanhã: [horarios] 💛 Posso confirmar?'
 ];
 function openConfigConfirma(){
   if(!(isAdmin()||isSocia()))return;
@@ -1443,14 +1443,14 @@ function openConfigConfirma(){
   m.appendChild(field('Já tem cadastro / mesmo dia (só horário)',taHora));
   // ===== seção 2: confirmação da véspera =====
   m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)',textContent:'Confirmação da véspera'}));
-  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'Manda na véspera confirmando os horários de amanhã. Aqui só leva [hora] (é sempre amanhã).'}));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'Manda na véspera, UMA mensagem por cliente com TODOS os horários dela de amanhã. Use [horarios] (lista com a profissional de cada um).'}));
   const onNow=cfg.confirmacao_auto!==false;
   const liga=document.createElement('input');liga.type='checkbox';liga.checked=onNow;liga.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
   const ll=EL('label');ll.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';ll.appendChild(liga);ll.appendChild(document.createTextNode('Ligada'));m.appendChild(ll);
   const hora=inp('number',cfg.confirmacao_hora!=null?cfg.confirmacao_hora:21); hora.min=0;hora.max=23;
   const inter=inp('number',cfg.confirmacao_intervalo_min!=null?cfg.confirmacao_intervalo_min:3); inter.min=1;
   const two=EL('div','two');two.appendChild(field('Horário de envio (0-23h)',hora));two.appendChild(field('Minutos entre cada envio',inter));m.appendChild(two);
-  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:8px 0 -2px',textContent:'Mensagens (o robô rotaciona entre elas). Escreva [hora] onde quer que entre o horário do agendamento.'}));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:8px 0 -2px',textContent:'Mensagens (o robô rotaciona entre elas). Escreva [horarios] onde entra a lista dos horários dela (ex: "15:00 com Vitória e 16:00 com Kethellyn").'}));
   const msgs=(Array.isArray(cfg.confirmacao_msgs)&&cfg.confirmacao_msgs.length)?cfg.confirmacao_msgs.slice():MSGS_CONFIRMA_DEFAULT.slice();
   const tas=[];
   msgs.forEach((txt)=>{ const ta=document.createElement('textarea');ta.rows=2;ta.value=txt;ta.style.cssText='width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px';tas.push(ta);m.appendChild(ta); });
