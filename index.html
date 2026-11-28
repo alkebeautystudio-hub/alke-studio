@@ -253,7 +253,7 @@ body.scroll-locked{overflow:hidden}
 .agwrap{margin-top:14px;display:flex;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .agcol{min-width:148px;flex:1;border-right:1px solid var(--line)}
 .agcol.agtime{flex:0 0 48px;min-width:48px}
-.agcol.wk{min-width:130px}
+.agcol.wk{min-width:170px}
 .rangebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .rangebar input{padding:8px 9px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink);font-size:13px}
 .rangebar .qk{border:1px solid var(--line2);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -606,7 +606,10 @@ function soon(t,d){const w=EL('div');w.appendChild(pageHead(t));const s=EL('div'
 // ---------- FUNIL ----------
 function diasSemResposta(l){ const k=(l.telefone||'').replace(/\D/g,''); const c=k&&(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===k); const base=c&&c.ultima_em?new Date(c.ultima_em):(l.atualizado_em?new Date(l.atualizado_em):null); if(!base)return -1; return Math.floor((Date.now()-base.getTime())/864e5); }
 function diasDesdeVisita(l){ return l.realizado_em?Math.floor((Date.now()-new Date(l.realizado_em))/864e5):-1; }
-const ehRecente=l=>!!(l.realizado_em && (Date.now()-new Date(l.realizado_em).getTime()) < 90*864e5); // atendida nos últimos 90 dias
+// filtro de recência do "Realizou"/"Não veio": S.fRealizou = '7' | '30' | '90' | 'todas' (padrão 90)
+function realizouFiltrados(items){ const f=String(S.fRealizou||'90'); if(f==='todas')return items; const lim=Date.now()-(Number(f)||90)*864e5; return items.filter(l=>l.realizado_em && new Date(l.realizado_em).getTime()>=lim); }
+const contaDias=(items,key)=>key==='todas'?items.length:items.filter(l=>l.realizado_em&&(Date.now()-new Date(l.realizado_em).getTime())<Number(key)*864e5).length;
+const F_OPTS=[['7','7 dias'],['30','30 dias'],['90','90 dias'],['todas','Todas']];
 // cliente que fez procedimento, sem retorno marcado: amarelo 10-19 dias, vermelho 20+ dias sem ir ao estúdio
 function atencaoBucket(l){ if(l.etapa==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); if(d>=20)return 'vermelho'; if(d>=10)return 'amarelo'; } return null; }
 // marco de dias sem ir ao estúdio: 10,15,20,25,30 (0 = sem alerta)
@@ -701,11 +704,9 @@ function viewFunil(){
     // "Realizou"/"Não veio" crescem muito: por padrão mostra só recentes (90d), com botão "Todas"
     let shown=curItems;
     if(cur.k==='realizou'||cur.k==='naoveio'){
-      const rec=curItems.filter(ehRecente); shown=(S.fRealizou==='todas')?curItems:rec;
-      const fr=EL('div');fr.style.cssText='display:flex;gap:8px;margin-top:10px';
-      const mk=(key,label,n)=>{const on=((S.fRealizou||'recentes')===key);const b=EL('button','achip'+(on?' on gold':''));b.style.cssText='font-size:12.5px;padding:7px 12px';b.innerHTML='<span class="ct">'+n+'</span> '+label;b.onclick=()=>{S.fRealizou=key;render();};return b;};
-      fr.appendChild(mk('recentes','Recentes (90 dias)',rec.length));
-      fr.appendChild(mk('todas','Todas',curItems.length));
+      shown=realizouFiltrados(curItems); const cur0=String(S.fRealizou||'90');
+      const fr=EL('div');fr.style.cssText='display:flex;gap:7px;margin-top:10px;flex-wrap:wrap';
+      F_OPTS.forEach(([key,label])=>{const on=cur0===key;const b=EL('button','achip'+(on?' on gold':''));b.style.cssText='font-size:12px;padding:6px 11px';b.innerHTML='<span class="ct">'+contaDias(curItems,key)+'</span> '+label;b.onclick=()=>{S.fRealizou=key;render();};fr.appendChild(b);});
       w.appendChild(fr);
     }
     const list=EL('div');list.style.cssText='display:flex;flex-direction:column;gap:10px;margin-top:12px';
@@ -724,9 +725,11 @@ function viewFunil(){
     if(e.k==='followup') items.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
     if(e.k==='realizou'||e.k==='naoveio') items.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
     let itens=items;
-    if((e.k==='realizou'||e.k==='naoveio') && S.fRealizou!=='todas') itens=items.filter(ehRecente);
-    const h=EL('div','colh'); h.appendChild(EL('b',null,e.l)); h.appendChild(EL('span','pill',String(itens.length)));
-    if((e.k==='realizou'||e.k==='naoveio') && items.length>itens.length || (e.k==='realizou'||e.k==='naoveio')&&S.fRealizou==='todas'){ const tg=EL('button','pill');tg.style.cssText='cursor:pointer;border-color:var(--gold);color:var(--gold)';tg.textContent=(S.fRealizou==='todas'?'recentes':'todas '+items.length);tg.onclick=()=>{S.fRealizou=(S.fRealizou==='todas'?'recentes':'todas');render();};h.appendChild(tg);}
+    const h=EL('div','colh'); h.appendChild(EL('b',null,e.l));
+    if(e.k==='realizou'||e.k==='naoveio'){ itens=realizouFiltrados(items);
+      const sl=sel(F_OPTS.map(([k,l])=>[k,l]),String(S.fRealizou||'90'));sl.style.cssText='margin-left:auto;font-size:11px;padding:3px 5px;border:1px solid var(--line2);border-radius:8px;background:var(--surface);color:var(--muted)';sl.onchange=()=>{S.fRealizou=sl.value;render();};h.appendChild(sl);
+    }
+    h.appendChild(EL('span','pill',String(itens.length)));
     col.appendChild(h);
     const cc=EL('div','cards');
     itens.forEach(l=>cc.appendChild(cardLead(l)));
