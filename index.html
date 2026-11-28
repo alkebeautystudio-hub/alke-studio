@@ -610,29 +610,42 @@ function diasDesdeVisita(l){ return l.realizado_em?Math.floor((Date.now()-new Da
 function realizouFiltrados(items){ const f=String(S.fRealizou||'90'); if(f==='todas')return items; const lim=Date.now()-(Number(f)||90)*864e5; return items.filter(l=>l.realizado_em && new Date(l.realizado_em).getTime()>=lim); }
 const contaDias=(items,key)=>key==='todas'?items.length:items.filter(l=>l.realizado_em&&(Date.now()-new Date(l.realizado_em).getTime())<Number(key)*864e5).length;
 const F_OPTS=[['7','7 dias'],['30','30 dias'],['90','90 dias'],['todas','Todas']];
-// filtro do funil: profissional / serviço / origem (estilo Kairo)
-function funilFiltroAtivo(){ const f=S.funilFiltros||{}; return !!(f.profissional||f.servico||f.origem); }
-function leadPassaFiltro(l){ const f=S.funilFiltros||{};
-  if(!funilFiltroAtivo()) return true;
-  if(f.origem && (l.origem||'')!==f.origem) return false;
-  if(f.profissional||f.servico){ const servs=servicosDoLead(l.id);
-    if(f.profissional && !servs.some(a=>a.profissional_id===f.profissional)) return false;
-    if(f.servico && !servs.some(a=>a.servico_id===f.servico)) return false;
+// filtro do funil: múltiplos profissionais / serviços / origens (estilo Kairo)
+const SVG_FILTRO='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M3 5h18l-7 8v5l-4 2v-7z"/></svg>';
+function funilFiltroAtivo(){ const f=S.funilFiltros||{}; return !!((f.profissionais&&f.profissionais.length)||(f.servicos&&f.servicos.length)||(f.origens&&f.origens.length)); }
+function leadPassaFiltro(l){ const f=S.funilFiltros||{}; const P=f.profissionais||[],Sv=f.servicos||[],O=f.origens||[];
+  if(!P.length && !Sv.length && !O.length) return true;
+  if(O.length && !O.includes(l.origem||'')) return false;
+  if(P.length||Sv.length){ const servs=servicosDoLead(l.id);
+    if(P.length && !servs.some(a=>P.includes(a.profissional_id))) return false;
+    if(Sv.length && !servs.some(a=>Sv.includes(a.servico_id))) return false;
   }
   return true;
 }
+// grupo de chips de múltipla escolha
+function chipMulti(opts,selected){ const set=new Set(selected||[]);
+  const wrap=EL('div');wrap.style.cssText='display:flex;flex-wrap:wrap;gap:7px;margin-top:6px';
+  opts.forEach(([val,label])=>{ const on=set.has(val); const b=EL('button','achip'+(on?' on gold':''));b.type='button';b.style.cssText='font-size:13px;padding:7px 12px';b.textContent=label;
+    b.onclick=()=>{ if(set.has(val)){set.delete(val);b.className='achip';}else{set.add(val);b.className='achip on gold';} };
+    wrap.appendChild(b); });
+  return {el:wrap, get:()=>[...set]};
+}
 function openFunilFiltros(){
   const f=S.funilFiltros||{};
-  const m=EL('div','modal'); m.appendChild(EL('h3',null,'Filtrar o funil'));
-  const proOpts=[['','Todas as profissionais']].concat(S.pros.filter(p=>p.presta_servico!==false).map(p=>[p.id,p.nome]));
-  const servOpts=[['','Qualquer serviço']].concat(S.servicos.slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(s=>[s.id,s.nome]));
+  const m=EL('div','modal big'); m.appendChild(EL('h3',null,'Filtrar o funil'));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12.5px;margin-top:2px',textContent:'Pode marcar vários. Combina os três.'}));
+  const proOpts=S.pros.filter(p=>p.presta_servico!==false).map(p=>[p.id,p.nome]);
+  const servOpts=S.servicos.slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(s=>[s.id,s.nome]);
   const origens=[...new Set(S.leads.map(l=>l.origem).filter(Boolean))].sort();
-  const origOpts=[['','Todas as origens']].concat(origens.map(o=>[o,o]));
-  const selP=sel(proOpts,f.profissional||''); const selS=sel(servOpts,f.servico||''); const selO=sel(origOpts,f.origem||'');
-  m.appendChild(field('Profissional',selP)); m.appendChild(field('Serviço',selS)); m.appendChild(field('Origem',selO));
-  const act=EL('div','mactions');
+  m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin-top:14px',textContent:'Profissionais'}));
+  const cP=chipMulti(proOpts,f.profissionais); m.appendChild(cP.el);
+  m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin-top:15px',textContent:'Serviços'}));
+  const cS=chipMulti(servOpts,f.servicos); m.appendChild(cS.el);
+  let cO={get:()=>[]};
+  if(origens.length){ m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin-top:15px',textContent:'Origem'})); cO=chipMulti(origens.map(o=>[o,o]),f.origens); m.appendChild(cO.el); }
+  const act=EL('div','mactions');act.style.marginTop='18px';
   const limpar=EL('button','btn ghost','Limpar');limpar.style.marginRight='auto';limpar.onclick=()=>{S.funilFiltros={};ov.remove();render();};
-  const ver=EL('button','btn','Ver resultados');ver.onclick=()=>{ S.funilFiltros={profissional:selP.value||null,servico:selS.value||null,origem:selO.value||null}; ov.remove(); render(); };
+  const ver=EL('button','btn','Ver resultados');ver.onclick=()=>{ S.funilFiltros={profissionais:cP.get(),servicos:cS.get(),origens:cO.get()}; ov.remove(); render(); };
   act.appendChild(limpar);act.appendChild(ver);m.appendChild(act);
   const ov=overlay(m);
 }
@@ -677,7 +690,7 @@ function viewFunil(){
   // botão de filtros (profissional / serviço / origem)
   const filtRow=EL('div');filtRow.style.cssText='display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap';
   const ativo=funilFiltroAtivo();
-  const fbtn=EL('button','btn ghost sm',(ativo?'⚙ Filtros ativos':'⚙ Filtros'));
+  const fbtn=EL('button','btn ghost sm');fbtn.innerHTML=SVG_FILTRO+'Filtros'+(ativo?' ativos':'');
   if(ativo){fbtn.style.borderColor='var(--gold)';fbtn.style.color='var(--gold)';}
   fbtn.onclick=openFunilFiltros; filtRow.appendChild(fbtn);
   if(ativo){ const lp=EL('button','btn ghost sm','Limpar filtro');lp.onclick=()=>{S.funilFiltros={};render();};filtRow.appendChild(lp); }
