@@ -954,7 +954,7 @@ function openLead(id){
   const tb=EL('div','cardtabs'); const body=EL('div');
   const TABS=['Resumo','Atividades','Conversa']; let active='Resumo';
   const resumoView=()=>{ const d=EL('div');
-    [['Telefone',l.telefone?telLabel(l.telefone):'—'],['Nascimento',l.nascimento?brDate(l.nascimento,{day:'2-digit',month:'2-digit',year:'numeric'}):'—'],['Origem',l.origem||'—'],['Instagram',l.instagram||'—'],['Entrou',l.criado_em?brDate(l.criado_em,{day:'2-digit',month:'2-digit',year:'numeric'}):'—']].forEach(([k,v])=>{const r=EL('div','inforow');r.innerHTML='<span class="k"></span><span class="v"></span>';r.querySelector('.k').textContent=k;r.querySelector('.v').textContent=v;d.appendChild(r);});
+    [['Telefone',l.telefone?telLabel(l.telefone):'—'],['Nascimento',l.nascimento?brDate(l.nascimento,{day:'2-digit',month:'2-digit',year:'numeric'}):'—'],['Origem',l.origem||'—'],['Instagram',l.instagram||'—'],['Entrou',l.criado_em?new Date(l.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—']].forEach(([k,v])=>{const r=EL('div','inforow');r.innerHTML='<span class="k"></span><span class="v"></span>';r.querySelector('.k').textContent=k;r.querySelector('.v').textContent=v;d.appendChild(r);});
     if(l.obs){const o=EL('div');o.style.marginTop='12px';o.innerHTML='<div class="eyebrow" style="margin-bottom:4px">Observações</div>';o.appendChild(Object.assign(EL('div'),{textContent:l.obs,style:'font-size:14px'}));d.appendChild(o);}
     if(l.proxima_acao)d.appendChild(Object.assign(EL('div','muted'),{textContent:'→ '+l.proxima_acao,style:'margin-top:10px;font-size:13px'}));
     d.appendChild(servicosBloco(id,()=>ov.remove()));
@@ -966,7 +966,7 @@ function openLead(id){
     servicosDoLead(id).forEach(a=>{const sv=servById(a.servico_id),pro=proById(a.profissional_id);const dt=a.realizado_em||a.inicio;const st=a.status==='realizado'?'Realizou':(a.status==='faltou'?'Faltou':'Agendado');items.push({dt,tt:st+' · '+(sv.nome||'serviço'),td:[pro.nome,dt?brDate(dt,{day:'2-digit',month:'2-digit'})+' '+hhmm(new Date(dt)):''].filter(Boolean).join(' · ')});});
     if(l.retorno)items.push({dt:l.retorno,tt:'Retorno marcado',td:brDate(l.retorno,{day:'2-digit',month:'2-digit',year:'numeric'})});
     const conv=(S.conversas||[]).find(c=>(c.telefone||'').replace(/\D/g,'')===telK); if(conv&&conv.ultima_em)items.push({dt:conv.ultima_em,tt:'Última mensagem',td:prettyMsg(conv.ultima_msg).slice(0,40)});
-    if(l.criado_em)items.push({dt:l.criado_em,tt:'Entrou no funil'+(l.origem?' · '+l.origem:''),td:brDate(l.criado_em,{day:'2-digit',month:'2-digit',year:'numeric'})});
+    if(l.criado_em)items.push({dt:l.criado_em,tt:'Entrou no funil'+(l.origem?' · '+l.origem:''),td:new Date(l.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})});
     items.sort((a,b)=>new Date(b.dt||0)-new Date(a.dt||0));
     if(!items.length)d.appendChild(Object.assign(EL('div','muted'),{textContent:'Sem atividades ainda.',style:'padding:16px;text-align:center'}));
     items.forEach(it=>{const t=EL('div','tl');t.innerHTML='<div class="tt"></div><div class="td"></div>';t.querySelector('.tt').textContent=it.tt;t.querySelector('.td').textContent=it.td;d.appendChild(t);}); return d; };
@@ -1576,7 +1576,7 @@ function agDay(pros){
     const body=EL('div','agbody'); body.style.height=((AG1-AG0)*HPX)+'px';
     for(let h=AG0;h<AG1;h++)body.appendChild(EL('div','aghour'));
     body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top)/HPX)*60/15)*15);openAgendamento(null,{profissional_id:p.id,hora:String(AG0+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
-    layoutCol(dayAgs.filter(a=>a.profissional_id===p.id)).forEach(a=>{const blk=agBlock(a,false);blk.onclick=ev=>{ev.stopPropagation();a.bloqueio?openBloqueio(a,{}):openAgendamento(a,{})};body.appendChild(blk);});
+    layoutCol(dayAgs.filter(a=>a.profissional_id===p.id)).forEach(a=>{const blk=agBlock(a,false);blk.onclick=ev=>{ev.stopPropagation();a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
     col.appendChild(body); wrap.appendChild(col);
   });
   return wrap;
@@ -1596,29 +1596,14 @@ function agWeek(pros){
     const body=EL('div','agbody'); body.style.height=((AG1-AG0)*HPX)+'px'; if(day===today)body.style.background='color-mix(in srgb,var(--gold) 6%,transparent)'; else if(fechado)body.style.background='repeating-linear-gradient(45deg,transparent 0 11px,color-mix(in srgb,var(--muted) 6%,transparent) 11px 22px)';
     for(let h=AG0;h<AG1;h++)body.appendChild(EL('div','aghour'));
     body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top)/HPX)*60/15)*15);S.agDay=day;openAgendamento(null,{hora:String(AG0+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
-    layoutCol(S.agendamentos.filter(a=>a.inicio&&a.inicio.slice(0,10)===day&&a.status!=='cancelado')).forEach(a=>{const blk=agBlock(a,true);blk.onclick=ev=>{ev.stopPropagation();S.agDay=day;a.bloqueio?openBloqueio(a,{}):openAgendamento(a,{})};body.appendChild(blk);});
+    layoutCol(S.agendamentos.filter(a=>a.inicio&&a.inicio.slice(0,10)===day&&a.status!=='cancelado')).forEach(a=>{const blk=agBlock(a,true);blk.onclick=ev=>{ev.stopPropagation();S.agDay=day;a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
     col.appendChild(body); wrap.appendChild(col);
   }
   return wrap;
 }
 function openAgendamento(ag,prefill){
   prefill=prefill||{}; const isEdit=!!ag;
-  const m=EL('div','modal'); m.appendChild(EL('h3',null,isEdit?'Agendamento':'Novo agendamento'));
-  // ações rápidas direto na agenda (sem precisar ir no funil): Realizou / Faltou / Desfazer
-  if(isEdit && ag && !ag.bloqueio){
-    const quick=EL('div');quick.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px';
-    if(ag.status==='marcado'){
-      const ok=EL('button','btn','✓ Realizou');ok.onclick=()=>marcarServico(ag.id,'realizado',ag.lead_id,false);
-      const no=EL('button','btn ghost','✕ Faltou');no.style.color='var(--alert)';no.onclick=()=>marcarServico(ag.id,'faltou',ag.lead_id,false);
-      quick.appendChild(ok);quick.appendChild(no);
-    } else {
-      const lbl=ag.status==='realizado'?'Realizado':ag.status==='faltou'?'Faltou':'';
-      const undo=EL('button','btn ghost','↩ Desfazer'+(lbl?(' ('+lbl+')'):''));undo.style.gridColumn='1 / -1';undo.onclick=()=>marcarServico(ag.id,'marcado',ag.lead_id,false);
-      quick.appendChild(undo);
-    }
-    m.appendChild(quick);
-    m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:2px 0 8px',textContent:'Mude a data/hora abaixo e salve pra remarcar · "Excluir" cancela.'}));
-  }
+  const m=EL('div','modal'); m.appendChild(EL('h3',null,isEdit?'Remarcar / editar':'Novo agendamento'));
   const nome=inp('text', ag?ag.cliente_nome:(prefill.cliente_nome||''),'Nome da cliente');
   const tel=inp('text', ag?ag.cliente_telefone:(prefill.cliente_telefone||''),'WhatsApp');
   let servOpts=S.servicos.map(s=>[s.id,s.nome+' · '+(proById(s.profissional_id).nome||'')]);
