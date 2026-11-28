@@ -690,7 +690,8 @@ function viewFunil(){
     const curItems=S.leads.filter(l=>(l.etapa||'lead')===cur.k);
     if(cur.k==='retorno') curItems.sort((a,b)=>(a.retorno||'9999-99-99').localeCompare(b.retorno||'9999-99-99'));
     if(cur.k==='followup') curItems.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
-    if(cur.k==='realizou'||cur.k==='naoveio') curItems.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
+    if(cur.k==='realizou') curItems.sort((a,b)=>diasDesdeVisita(b)-diasDesdeVisita(a)); // mais tempo sem ir no topo (atenção)
+    else if(cur.k==='naoveio') curItems.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
     const selRow=EL('div');selRow.style.cssText='display:flex;align-items:center;gap:8px;margin-top:12px;position:relative';
     const prev=EL('button','btn ghost sm','‹');prev.style.flex='0 0 auto';prev.onclick=()=>{S.funilEtapa=ETAPAS[(idx-1+ETAPAS.length)%ETAPAS.length].k;render();};
     const next=EL('button','btn ghost sm','›');next.style.flex='0 0 auto';next.onclick=()=>{S.funilEtapa=ETAPAS[(idx+1)%ETAPAS.length].k;render();};
@@ -723,7 +724,8 @@ function viewFunil(){
     const items=S.leads.filter(l=>(l.etapa||'lead')===e.k);
     if(e.k==='retorno') items.sort((a,b)=>(a.retorno||'9999-99-99').localeCompare(b.retorno||'9999-99-99')); // mais perto da data no topo
     if(e.k==='followup') items.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
-    if(e.k==='realizou'||e.k==='naoveio') items.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
+    if(e.k==='realizou') items.sort((a,b)=>diasDesdeVisita(b)-diasDesdeVisita(a)); // mais tempo sem ir no topo (atenção)
+    else if(e.k==='naoveio') items.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
     let itens=items;
     const h=EL('div','colh'); h.appendChild(EL('b',null,e.l));
     if(e.k==='realizou'||e.k==='naoveio'){ itens=realizouFiltrados(items);
@@ -770,7 +772,9 @@ function cardLead(l){
   if(l.proxima_acao) c.appendChild(EL('div','mini','→ '+l.proxima_acao));
   const tags=EL('div','tags');
   if(l.origem) tags.appendChild(EL('span','tag org',l.origem));
-  const al=leadAlert(l); if(al) tags.appendChild(EL('span','tag '+al.cls,al.txt));
+  // Realizou: contador de dias desde o último atendimento (em TODOS os cards; cor avisa quem sumiu)
+  if((l.etapa||'')==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); const cls=d>=20?'al':d>=10?'wn':''; tags.appendChild(EL('span','tag '+cls, d<=0?'atendida hoje':d+'d desde o atendimento')); }
+  else { const al=leadAlert(l); if(al) tags.appendChild(EL('span','tag '+al.cls,al.txt)); }
   if(l.retorno){const dd=Math.ceil((new Date(l.retorno)-new Date())/864e5);if(dd<=7)tags.appendChild(EL('span','tag wn',dd<=0?'retorno hoje':'retorno '+dd+'d'));}
   if((l.etapa||'')==='followup'){ const _d=diasSemResposta(l); if(_d>=0){ tags.appendChild(EL('span','tag '+(_d>=20?'al':'wn'),(_d<=0?'hoje':_d+'d sem resposta'))); } }
   const bd=bdayInfo(l.nascimento);
@@ -827,13 +831,14 @@ async function desmarcarServico(agId,leadId){
   if(leadId) openLead(leadId);
 }
 // marca UM serviço (agendamento) como realizado/faltou, de dentro do card
-async function marcarServico(agId,status,leadId){
+async function marcarServico(agId,status,leadId,reopenLead){
+  if(reopenLead===undefined) reopenLead=true;
   await sb.from('agendamentos').update({status,realizado_em:status==='realizado'?new Date().toISOString():null}).eq('id',agId);
   await loadAll();
   if(leadId){ await recomputeEtapa(leadId); await loadAll(); }
   document.querySelectorAll('.ov').forEach(o=>o.remove());
   render();
-  if(leadId) openLead(leadId);
+  if(reopenLead && leadId) openLead(leadId); // da agenda, reopenLead=false: fica na agenda
 }
 
 // ---------- CARD DO FUNIL (enxuto) + FICHA DE EDIÇÃO ----------
@@ -1565,6 +1570,21 @@ function agWeek(pros){
 function openAgendamento(ag,prefill){
   prefill=prefill||{}; const isEdit=!!ag;
   const m=EL('div','modal'); m.appendChild(EL('h3',null,isEdit?'Agendamento':'Novo agendamento'));
+  // ações rápidas direto na agenda (sem precisar ir no funil): Realizou / Faltou / Desfazer
+  if(isEdit && ag && !ag.bloqueio){
+    const quick=EL('div');quick.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px';
+    if(ag.status==='marcado'){
+      const ok=EL('button','btn','✓ Realizou');ok.onclick=()=>marcarServico(ag.id,'realizado',ag.lead_id,false);
+      const no=EL('button','btn ghost','✕ Faltou');no.style.color='var(--alert)';no.onclick=()=>marcarServico(ag.id,'faltou',ag.lead_id,false);
+      quick.appendChild(ok);quick.appendChild(no);
+    } else {
+      const lbl=ag.status==='realizado'?'Realizado':ag.status==='faltou'?'Faltou':'';
+      const undo=EL('button','btn ghost','↩ Desfazer'+(lbl?(' ('+lbl+')'):''));undo.style.gridColumn='1 / -1';undo.onclick=()=>marcarServico(ag.id,'marcado',ag.lead_id,false);
+      quick.appendChild(undo);
+    }
+    m.appendChild(quick);
+    m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:2px 0 8px',textContent:'Mude a data/hora abaixo e salve pra remarcar · "Excluir" cancela.'}));
+  }
   const nome=inp('text', ag?ag.cliente_nome:(prefill.cliente_nome||''),'Nome da cliente');
   const tel=inp('text', ag?ag.cliente_telefone:(prefill.cliente_telefone||''),'WhatsApp');
   let servOpts=S.servicos.map(s=>[s.id,s.nome+' · '+(proById(s.profissional_id).nome||'')]);
