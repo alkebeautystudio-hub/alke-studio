@@ -1515,6 +1515,14 @@ function openConfigConfirma(){
   m.appendChild(field('2 — Confirmação do horário (quando JÁ tem cadastro)',taHora));
   const taMais=document.createElement('textarea');taMais.rows=2;taMais.value=cfg.msg_agend_mais||MSG_AGEND_MAIS_DEF;taMais.style.cssText=taCss;
   m.appendChild(field('3 — Quando marca MAIS um horário no mesmo dia',taMais));
+  // explicação de quando cada uma é enviada (pra todo mundo entender e não confundir)
+  const exp=EL('div');exp.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:12.5px;line-height:1.55;color:var(--muted)';
+  exp.innerHTML='<b style="color:var(--ink)">Quando cada uma é enviada:</b><br>'+
+    '<b>1</b> — na <b>1ª vez</b> que agenda no dia, enquanto ela <b>não tem cadastro</b> (vai o link pra ela preencher).<br>'+
+    '<b>2</b> — na <b>1ª vez</b> que agenda no dia, quando ela <b>já tem cadastro</b> (só o horário).<br>'+
+    '<b>3</b> — quando marca <b>mais um horário no mesmo dia</b> (não repete o link).<br>'+
+    '<span style="color:var(--gold)">O link continua indo (na 1ª do dia) <b>até ela preencher</b>. Depois disso, nunca mais link — só o horário.</span>';
+  m.appendChild(exp);
   // ===== seção 2: confirmação da véspera =====
   m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)',textContent:'Confirmação da véspera'}));
   m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'Manda na véspera, UMA mensagem por cliente com TODOS os horários dela de amanhã. Use [horarios] (lista com a profissional de cada um).'}));
