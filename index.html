@@ -1405,15 +1405,16 @@ function viewAgenda(){
   [prev,lab,next,hoje,tog].forEach(e=>bar.appendChild(e));
   const sp=EL('div');sp.style.marginLeft='auto';bar.appendChild(sp);bar.appendChild(trava);bar.appendChild(add);
   w.appendChild(bar);
-  // liga/desliga da confirmação automática (véspera 21h) — só admin/sócia
+  // confirmação automática (véspera) — só admin/sócia: liga/desliga rápido + configurar
   if(isAdmin()||isSocia()){
-    const on=S.config.confirmacao_auto!==false;
+    const on=S.config.confirmacao_auto!==false; const hr=S.config.confirmacao_hora!=null?S.config.confirmacao_hora:21;
     const cfRow=EL('div');cfRow.style.cssText='margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap';
-    const cf=EL('button','btn ghost sm',(on?'🔔 Confirmação automática: LIGADA':'🔕 Confirmação automática: DESLIGADA'));
+    const cf=EL('button','btn ghost sm',(on?'🔔 Confirmação: LIGADA':'🔕 Confirmação: DESLIGADA'));
     cf.style.borderColor=on?'var(--gold)':'var(--line2)'; cf.style.color=on?'var(--gold)':'var(--muted)';
     cf.onclick=async()=>{ const novo=!(S.config.confirmacao_auto!==false); S.config.confirmacao_auto=novo; await sb.from('studio_config').update({confirmacao_auto:novo}).eq('id',1); render(); };
-    cfRow.appendChild(cf);
-    cfRow.appendChild(Object.assign(EL('span','muted'),{style:'font-size:12px',textContent:'Manda às 21h confirmando os horários de amanhã'}));
+    const cfg2=EL('button','btn ghost sm','⚙ Configurar');cfg2.onclick=()=>openConfigConfirma();
+    cfRow.appendChild(cf); cfRow.appendChild(cfg2);
+    cfRow.appendChild(Object.assign(EL('span','muted'),{style:'font-size:12px',textContent:'Manda às '+hr+'h confirmando os horários de amanhã'}));
     w.appendChild(cfRow);
   }
   const pros=S.pros.filter(p=>p.presta_servico!==false);
@@ -1421,6 +1422,40 @@ function viewAgenda(){
   w.appendChild(sem?agWeek(pros):agDay(pros));
   w.appendChild(Object.assign(EL('p','hint'),{style:'margin-top:8px',textContent:'Toque num horário vazio pra agendar. O sistema avisa se cair em cima de outra cliente.'}));
   return w;
+}
+const MSGS_CONFIRMA_DEFAULT=[
+  'Oi! Passando pra confirmar seu horário de amanhã às [hora]. Tá tudo certo? 💛',
+  'Boa noite! Seu atendimento está marcado pra amanhã às [hora]. Podemos confirmar? 😊',
+  'Oi! Só confirmando: amanhã temos nosso horário às [hora]. Tudo certo por aí? ✨',
+  'Lembretinho do seu horário de amanhã às [hora] 💛 Posso confirmar?'
+];
+function openConfigConfirma(){
+  if(!(isAdmin()||isSocia()))return;
+  const cfg=S.config||{};
+  const m=EL('div','modal big'); m.appendChild(EL('h3',null,'Confirmação automática'));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:'Manda na véspera confirmando os horários de amanhã. O que você mudar aqui já passa a valer — não precisa pedir pra ninguém.'}));
+  const onNow=cfg.confirmacao_auto!==false;
+  const liga=document.createElement('input');liga.type='checkbox';liga.checked=onNow;liga.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
+  const ll=EL('label');ll.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';ll.appendChild(liga);ll.appendChild(document.createTextNode('Ligada'));m.appendChild(ll);
+  const hora=inp('number',cfg.confirmacao_hora!=null?cfg.confirmacao_hora:21); hora.min=0;hora.max=23;
+  const inter=inp('number',cfg.confirmacao_intervalo_min!=null?cfg.confirmacao_intervalo_min:3); inter.min=1;
+  const two=EL('div','two');two.appendChild(field('Horário de envio (0-23h)',hora));two.appendChild(field('Minutos entre cada envio',inter));m.appendChild(two);
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:8px 0 -2px',textContent:'Mensagens (o robô rotaciona entre elas). Escreva [hora] onde quer que entre o horário do agendamento.'}));
+  const msgs=(Array.isArray(cfg.confirmacao_msgs)&&cfg.confirmacao_msgs.length)?cfg.confirmacao_msgs.slice():MSGS_CONFIRMA_DEFAULT.slice();
+  const tas=[];
+  msgs.forEach((txt)=>{ const ta=document.createElement('textarea');ta.rows=2;ta.value=txt;ta.style.cssText='width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px';tas.push(ta);m.appendChild(ta); });
+  const act=EL('div','mactions');
+  const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
+  const save=EL('button','btn','Salvar');
+  save.onclick=async()=>{ save.textContent='Salvando…';
+    const novas=tas.map(t=>t.value.trim()).filter(Boolean);
+    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT)};
+    S.config=Object.assign({},S.config,upd);
+    try{ await sb.from('studio_config').update(upd).eq('id',1); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
+    ov.remove(); render();
+  };
+  act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
+  const ov=overlay(m);
 }
 function agGridTime(){
   const tc=EL('div','agcol agtime'); tc.appendChild(EL('div','agh'));
