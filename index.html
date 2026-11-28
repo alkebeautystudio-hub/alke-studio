@@ -253,7 +253,7 @@ body.scroll-locked{overflow:hidden}
 .agwrap{margin-top:14px;display:flex;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
 .agcol{min-width:148px;flex:1;border-right:1px solid var(--line)}
 .agcol.agtime{flex:0 0 48px;min-width:48px}
-.agcol.wk{min-width:92px}
+.agcol.wk{min-width:130px}
 .rangebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .rangebar input{padding:8px 9px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink);font-size:13px}
 .rangebar .qk{border:1px solid var(--line2);background:var(--surface);color:var(--muted);border-radius:999px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
@@ -686,6 +686,7 @@ function viewFunil(){
     const curItems=S.leads.filter(l=>(l.etapa||'lead')===cur.k);
     if(cur.k==='retorno') curItems.sort((a,b)=>(a.retorno||'9999-99-99').localeCompare(b.retorno||'9999-99-99'));
     if(cur.k==='followup') curItems.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
+    if(cur.k==='realizou'||cur.k==='naoveio') curItems.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
     const selRow=EL('div');selRow.style.cssText='display:flex;align-items:center;gap:8px;margin-top:12px;position:relative';
     const prev=EL('button','btn ghost sm','‹');prev.style.flex='0 0 auto';prev.onclick=()=>{S.funilEtapa=ETAPAS[(idx-1+ETAPAS.length)%ETAPAS.length].k;render();};
     const next=EL('button','btn ghost sm','›');next.style.flex='0 0 auto';next.onclick=()=>{S.funilEtapa=ETAPAS[(idx+1)%ETAPAS.length].k;render();};
@@ -710,6 +711,7 @@ function viewFunil(){
     const items=S.leads.filter(l=>(l.etapa||'lead')===e.k);
     if(e.k==='retorno') items.sort((a,b)=>(a.retorno||'9999-99-99').localeCompare(b.retorno||'9999-99-99')); // mais perto da data no topo
     if(e.k==='followup') items.sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)); // mais dias sem resposta no topo
+    if(e.k==='realizou'||e.k==='naoveio') items.sort((a,b)=>new Date(b.realizado_em||b.atualizado_em||0)-new Date(a.realizado_em||a.atualizado_em||0)); // mais recente no topo
     const h=EL('div','colh'); h.appendChild(EL('b',null,e.l)); h.appendChild(EL('span','pill',String(items.length))); col.appendChild(h);
     const cc=EL('div','cards');
     items.forEach(l=>cc.appendChild(cardLead(l)));
@@ -1363,7 +1365,7 @@ function aniversariantesPanel(){
 }
 // ---------- EQUIPE (admin) ----------
 // ---------- AGENDA ----------
-const AG0=8, AG1=20, HPX=54;
+const AG0=8, AG1=21, HPX=54;
 const hhmm=dt=>String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const mondayOf=d=>{const x=new Date(d+'T00:00:00');const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);return x.toISOString().slice(0,10)};
@@ -1427,6 +1429,8 @@ function agBlock(a,narrow){
   }
   blk.style.background='color-mix(in srgb,'+(p.cor||'#A8823A')+' 16%, var(--surface))';
   blk.style.borderLeftColor=p.cor||'#A8823A'; if(narrow)blk.style.fontSize='10px';
+  if(a.status==='realizado'){ blk.style.opacity='0.45'; } // já atendido: fica apagadinho
+  else if(a.status==='faltou'){ blk.style.opacity='0.5'; blk.style.filter='grayscale(.5)'; }
   blk.appendChild(Object.assign(EL('b'),{textContent:hhmm(st)+' '+(a.cliente_nome||'Cliente')}));
   blk.appendChild(Object.assign(EL('div'),{textContent:p.nome||'',style:'font-size:9.5px;opacity:.72;white-space:nowrap;overflow:hidden'}));
   return blk;
@@ -1453,8 +1457,10 @@ function agWeek(pros){
     const hh=EL('div','agh'); if(day===today)hh.style.color='var(--gold)';
     const dd=new Date(day+'T00:00:00');
     hh.textContent=dd.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')+' '+String(dd.getDate()).padStart(2,'0');
+    const fechado=(dd.getDay()===0||dd.getDay()===1);
+    if(fechado){ hh.style.opacity='.55'; hh.innerHTML+=' <span style="font-size:9px;font-weight:500">fechado</span>'; }
     col.appendChild(hh);
-    const body=EL('div','agbody'); body.style.height=((AG1-AG0)*HPX)+'px'; if(day===today)body.style.background='color-mix(in srgb,var(--gold) 6%,transparent)';
+    const body=EL('div','agbody'); body.style.height=((AG1-AG0)*HPX)+'px'; if(day===today)body.style.background='color-mix(in srgb,var(--gold) 6%,transparent)'; else if(fechado)body.style.background='repeating-linear-gradient(45deg,transparent 0 11px,color-mix(in srgb,var(--muted) 6%,transparent) 11px 22px)';
     for(let h=AG0;h<AG1;h++)body.appendChild(EL('div','aghour'));
     body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top)/HPX)*60/15)*15);S.agDay=day;openAgendamento(null,{hora:String(AG0+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
     layoutCol(S.agendamentos.filter(a=>a.inicio&&a.inicio.slice(0,10)===day&&a.status!=='cancelado')).forEach(a=>{const blk=agBlock(a,true);blk.onclick=ev=>{ev.stopPropagation();S.agDay=day;a.bloqueio?openBloqueio(a,{}):openAgendamento(a,{})};body.appendChild(blk);});
@@ -1475,8 +1481,8 @@ function openAgendamento(ag,prefill){
   const desc=inp('number', ag?(ag.desconto||0):0);
   const info=EL('div','muted');info.style.cssText='font-size:13px;margin:-2px 0 6px';
   const warn=EL('div');warn.style.cssText='font-size:13px;margin:4px 0';
-  let confirmed=false;
-  const resetConf=()=>{confirmed=false;save.textContent='Salvar';warn.textContent=''};
+  let confirmed=false, confirmedDay=false;
+  const resetConf=()=>{confirmed=false;confirmedDay=false;save.textContent='Salvar';warn.textContent=''};
   const refresh=()=>{const s=servById(serv.value),p=proById(s.profissional_id);
     if(!s.id){info.textContent='';return;}
     let txt='Profissional: <b>'+(p.nome||'?')+'</b> · duração '+(s.tempo_min||30)+' min';
@@ -1497,6 +1503,12 @@ function openAgendamento(ag,prefill){
     const proId=s.profissional_id;
     const inicio=new Date(data.value+'T'+hora.value+':00');
     const fim=new Date(inicio.getTime()+(s.tempo_min||30)*60000);
+    // estúdio não abre domingo (0) nem segunda (1) — pergunta antes de agendar mesmo assim
+    const wd=inicio.getDay();
+    if((wd===0||wd===1) && !confirmedDay){
+      warn.innerHTML='⚠️ O estúdio normalmente não abre '+(wd===0?'<b>domingo</b>':'<b>segunda</b>')+'. Agendar mesmo assim?';
+      warn.style.color='var(--warn)'; confirmedDay=true; save.textContent='Agendar mesmo assim'; return;
+    }
     const conf=S.agendamentos.find(a=>a.profissional_id===proId && (!ag||a.id!==ag.id) && a.status!=='cancelado' && a.inicio && (new Date(a.inicio)<fim) && (new Date(a.fim||a.inicio)>inicio));
     if(conf && !confirmed){
       const p=proById(proId);
