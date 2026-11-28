@@ -1507,7 +1507,7 @@ function openConfigConfirma(){
   lr.appendChild(cpb); m.appendChild(lr);
   // ===== seção 1: mensagens AO AGENDAR =====
   m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:14px 0 2px',textContent:'Ao agendar'}));
-  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:-2px',textContent:'Marcadores: [data], [hora], [profissional] e [link]. Leva data + hora (pode ser outro dia).'}));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:-2px',textContent:'Marcadores: [data], [hora], [servico], [profissional] e [link]. Leva data + hora (pode ser outro dia).'}));
   const taCss='width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px';
   const taLink=document.createElement('textarea');taLink.rows=4;taLink.value=cfg.msg_agend_link||MSG_AGEND_LINK_DEF;taLink.style.cssText=taCss;
   m.appendChild(field('1 — Primeira vez, ainda SEM cadastro (com [link])',taLink));
@@ -1705,8 +1705,8 @@ function openAgendamento(ag,prefill){
     }catch(_){}
     ov.remove(); await loadAll();
     if(leadId){ await recomputeEtapa(leadId); await loadAll(); }
-    if(!isEdit && leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome); }catch(_){} } // agendamento NOVO -> mensagem de agendamento
-    else if(isEdit && leadId && ag && ag.inicio!==row.inicio){ try{ await enviarRemarcado(leadId, row.inicio, (proById(proId)||{}).nome); }catch(_){} } // remarcou (mudou data/hora) -> aviso de remarcado
+    if(!isEdit && leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome, s.nome); }catch(_){} } // agendamento NOVO -> mensagem de agendamento
+    else if(isEdit && leadId && ag && ag.inicio!==row.inicio){ try{ await enviarRemarcado(leadId, row.inicio, (proById(proId)||{}).nome, s.nome); }catch(_){} } // remarcou (mudou data/hora) -> aviso de remarcado
     render();
   };
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
@@ -1963,21 +1963,21 @@ function viewAniversarios(){
 async function fzapCall(action,extra){ try{ const {data}=await sb.functions.invoke('fzap-api',{body:Object.assign({action},extra||{})}); return data||{}; }catch(e){ return {error:String(e)}; } }
 // ao agendar, manda o link de cadastro no WhatsApp (uma vez por cliente, se ainda não completou)
 function temCadastroBasico(l){ const nomeOk=l.nome && !/^Cliente \d{4}$/.test(l.nome) && l.nome.trim().length>=2; return !!(nomeOk && l.telefone && l.nascimento); }
-const MSG_AGEND_LINK_DEF='Seu horário está agendado para [data] às [hora] com a [profissional].\n\nPara concluir e garantir as condições exclusivas do nosso estúdio, preencha aqui:\n[link]';
-const MSG_AGEND_HORA_DEF='Seu horário está agendado para [data] às [hora] com a [profissional]. 💛';
-const MSG_AGEND_MAIS_DEF='Você marcou mais um horário! 💛 Fica também [data] às [hora] com a [profissional].';
-const MSG_AGEND_REMARCADO_DEF='Seu horário foi remarcado para [data] às [hora] com a [profissional]. 💛';
+const MSG_AGEND_LINK_DEF='Seu horário de [servico] está agendado para [data] às [hora] com a [profissional].\n\nPara concluir e garantir as condições exclusivas do nosso estúdio, preencha aqui:\n[link]';
+const MSG_AGEND_HORA_DEF='Seu horário de [servico] está agendado para [data] às [hora] com a [profissional]. 💛';
+const MSG_AGEND_MAIS_DEF='Você marcou mais um horário! 💛 Fica também o de [servico], [data] às [hora] com a [profissional].';
+const MSG_AGEND_REMARCADO_DEF='Seu horário de [servico] foi remarcado para [data] às [hora] com a [profissional]. 💛';
 // avisa a cliente quando o horário é REMARCADO (muda data/hora) — sem link, sem contar como "mais um"
-async function enviarRemarcado(leadId, inicioISO, proNome){
+async function enviarRemarcado(leadId, inicioISO, proNome, svNome){
   const l=S.leads.find(x=>x.id===leadId); if(!l||!l.telefone) return;
   const tel=l.telefone.replace(/\D/g,''); if(tel.length<10) return;
   let dataStr='',horaStr=''; try{ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt);} }catch(_){}
   if(!dataStr) return;
   const cfg=S.config||{};
-  const msg=String(cfg.msg_agend_remarcado||MSG_AGEND_REMARCADO_DEF).replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'');
+  const msg=String(cfg.msg_agend_remarcado||MSG_AGEND_REMARCADO_DEF).replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servico\]/gi,svNome||'');
   await fzapCall('send',{phone:tel,body:msg});
 }
-async function enviarLinkCadastro(leadId, inicioISO, proNome){
+async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
   const l=S.leads.find(x=>x.id===leadId); if(!l||!l.telefone) return;
   const tel=l.telefone.replace(/\D/g,''); if(tel.length<10) return;
   // mensagem de agendamento leva DATA + hora (pode ser outro dia / lá na frente) + profissional
@@ -1985,7 +1985,7 @@ async function enviarLinkCadastro(leadId, inicioISO, proNome){
   if(!dataStr) return; // sem data válida, não manda
   const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+tel.replace(/^55/,'');
   const cfg=S.config||{};
-  const fill=(t)=>String(t||'').replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[link\]/gi,link);
+  const fill=(t)=>String(t||'').replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servico\]/gi,svNome||'').replace(/\[link\]/gi,link);
   const temCad = l.cadastro_completo || temCadastroBasico(l);
   const recente = l.link_cadastro_em && (Date.now()-new Date(l.link_cadastro_em).getTime()) < 20*3600*1000; // já mandou msg de agendamento nas últimas 20h (= 2º do dia)
   let msg;
