@@ -1579,7 +1579,11 @@ function openConfigConfirma(){
   m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:8px 0 -2px',textContent:'Mensagens (o robô rotaciona entre elas). Escreva [horarios] onde entra a lista dos horários dela (ex: "15:00 com Vitória e 16:00 com Kethellyn").'}));
   const msgs=(Array.isArray(cfg.confirmacao_msgs)&&cfg.confirmacao_msgs.length)?cfg.confirmacao_msgs.slice():MSGS_CONFIRMA_DEFAULT.slice();
   const tas=[];
-  msgs.forEach((txt)=>{ const ta=document.createElement('textarea');ta.rows=2;ta.value=txt;ta.style.cssText='width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px';tas.push(ta);m.appendChild(ta); });
+  const tasWrap=EL('div');
+  const addTa=(txt)=>{ const ta=document.createElement('textarea');ta.rows=2;ta.value=txt||'';ta.placeholder='Escreva a mensagem (mantenha o [horarios])';ta.style.cssText='width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px';tas.push(ta);tasWrap.appendChild(ta);return ta; };
+  msgs.forEach(addTa); m.appendChild(tasWrap);
+  const addBtn=EL('button','btn ghost','+ adicionar mensagem');addBtn.style.cssText='margin-top:8px;font-size:13px;padding:7px 12px';addBtn.onclick=()=>{ const t=addTa('Oi! [horarios]. Posso confirmar? 💛'); t.focus(); t.select(); };
+  m.appendChild(addBtn);
   const act=EL('div','mactions');
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
