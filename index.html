@@ -2012,7 +2012,7 @@ const MSG_AGEND_REMARCADO_DEF='Seu horário de [servico] foi remarcado para [dat
 async function enviarRemarcado(leadId, inicioISO, proNome, svNome){
   const l=S.leads.find(x=>x.id===leadId); if(!l||!l.telefone) return;
   const tel=l.telefone.replace(/\D/g,''); if(tel.length<10) return;
-  let dataStr='',horaStr=''; try{ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt);} }catch(_){}
+  let dataStr='',horaStr=''; try{ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt);} }catch(_){}
   if(!dataStr) return;
   const cfg=S.config||{};
   const msg=String(cfg.msg_agend_remarcado||MSG_AGEND_REMARCADO_DEF).replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servi[cç]o\]/gi,svNome||'');
@@ -2022,7 +2022,7 @@ async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
   const l=S.leads.find(x=>x.id===leadId); if(!l||!l.telefone) return;
   const tel=l.telefone.replace(/\D/g,''); if(tel.length<10) return;
   // mensagem de agendamento leva DATA + hora (pode ser outro dia / lá na frente) + profissional
-  let dataStr='',horaStr=''; try{ if(inicioISO){ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt); } } }catch(_){}
+  let dataStr='',horaStr=''; try{ if(inicioISO){ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt); } } }catch(_){}
   if(!dataStr) return; // sem data válida, não manda
   const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+tel.replace(/^55/,'');
   const cfg=S.config||{};
