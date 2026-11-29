@@ -379,7 +379,7 @@ async function boot(){
   setupGlobalRealtime();
 }
 // está "ocupada": modal aberto, campo em foco (digitando) ou dentro de uma conversa — não redesenhar por cima
-function appBusy(){ try{ if(document.querySelector('.ov'))return true; const a=document.activeElement; if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'))return true; }catch(e){} return (S.tab==='conversas'&&S.convSel); }
+function appBusy(){ try{ if(document.querySelector('.ov'))return true; const a=document.activeElement; if(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'||a.tagName==='SELECT'))return true; }catch(e){} return (S.tab==='conversas'); } // na aba Conversas nunca remonta por cima (a lista tem tempo real próprio que preserva o scroll)
 // TEMPO REAL GLOBAL: qualquer mudança no banco (lead novo, cadastro preenchido, agendamento, serviço…) atualiza a tela sozinha
 let _rtChan=null, _rtT=null;
 function setupGlobalRealtime(){
