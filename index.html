@@ -904,6 +904,20 @@ function openDesconto(a, leadId){
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
   const ov=overlay(m); di.focus();
 }
+// observação DESTE agendamento específico (ex: já pagou) — separada da obs geral da cliente
+function openObsAgendamento(a, leadId){
+  const sv=servById(a.servico_id);
+  const m=EL('div','modal'); m.appendChild(EL('h3',null,'Observação do agendamento'));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:(sv.nome||'Serviço')+(a.inicio?(' · '+new Date(a.inicio).toLocaleDateString('pt-BR')+' '+hhmm(new Date(a.inicio))):'')+' — só desse horário'}));
+  const ta=document.createElement('textarea');ta.rows=3;ta.value=a.obs||'';ta.placeholder='Ex: já pagou, pagou metade, trouxe acompanhante…';ta.style.cssText='width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical;font-size:14px';
+  m.appendChild(field('Observação desse horário',ta));
+  const act=EL('div','mactions');
+  const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
+  const save=EL('button','btn','Salvar');
+  save.onclick=async()=>{ save.textContent='Salvando…'; try{ await sb.from('agendamentos').update({obs:ta.value.trim()||null}).eq('id',a.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; } await loadAll(); document.querySelectorAll('.ov').forEach(o=>o.remove()); render(); if(leadId) openLead(leadId); };
+  act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
+  const ov=overlay(m); ta.focus();
+}
 
 // ---------- CARD DO FUNIL (enxuto) + FICHA DE EDIÇÃO ----------
 function clienteDoLead(id){const l=S.leads.find(x=>x.id===id)||{};return {nome:l.nome,telefone:l.telefone,nascimento:l.nascimento,email:l.email,instagram:l.instagram,origem:l.origem,leads:[l]};}
@@ -923,6 +937,7 @@ function servicosBloco(id,closer){
     infoc.appendChild(Object.assign(EL('div'),{textContent:sv.nome||'servico',style:'font-weight:600'}));
     const metaTxt=[pro.nome, a.inicio?(new Date(a.inicio).toLocaleDateString('pt-BR')+' '+hhmm(new Date(a.inicio))):'', (canMoney(a.profissional_id)&&valorMostra(a)!=null)?fmt(valorMostra(a)):'', (a.desconto>0&&canMoney(a.profissional_id))?('desc '+fmt(a.desconto)):''].filter(Boolean).join(' · ');
     infoc.appendChild(Object.assign(EL('div','muted'),{textContent:metaTxt,style:'font-size:12.5px'}));
+    if(a.obs)infoc.appendChild(Object.assign(EL('div'),{textContent:'📝 '+a.obs,style:'font-size:12.5px;margin-top:2px;color:var(--gold)'}));
     topr.appendChild(infoc);
     const stt=EL('span','tag '+(a.status==='realizado'?'money':a.status==='faltou'?'al':'org'),statusLabel(a.status)); topr.appendChild(stt); row.appendChild(topr);
     const btns=EL('div','qa'); btns.style.marginTop='9px';
@@ -932,12 +947,12 @@ function servicosBloco(id,closer){
       const dm=EL('button','qb','⊘ Desmarcar');dm.onclick=()=>desmarcarServico(a.id,id);
       const ed=EL('button','qb','📅 Remarcar');ed.onclick=()=>{closer();openAgendamento(a,{})};
       btns.appendChild(ok);btns.appendChild(no);btns.appendChild(dm);btns.appendChild(ed);
-      const dc=EL('button','qb','💲 '+(a.desconto>0?('Desconto: '+fmt(a.desconto)):'Dar desconto'));dc.style.gridColumn='1 / -1';dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);
+      const dc=EL('button','qb','💲 '+(a.desconto>0?('Desconto: '+fmt(a.desconto)):'Dar desconto'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
     } else {
       const undo=EL('button','qb','↩ Desfazer');undo.onclick=()=>marcarServico(a.id,'marcado',id);
       const ed=EL('button','qb','Editar');ed.onclick=()=>{closer();openAgendamento(a,{})};
       btns.appendChild(undo);btns.appendChild(ed);
-      const dc=EL('button','qb','💲 '+(a.desconto>0?('Desconto: '+fmt(a.desconto)):'Dar desconto'));dc.style.gridColumn='1 / -1';dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);
+      const dc=EL('button','qb','💲 '+(a.desconto>0?('Desconto: '+fmt(a.desconto)):'Dar desconto'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
     }
     row.appendChild(btns); sp.appendChild(row);
   });
@@ -987,7 +1002,7 @@ function openLead(id){
   const TABS=['Resumo','Atividades','Conversa']; let active='Resumo';
   const resumoView=()=>{ const d=EL('div');
     [['Telefone',l.telefone?telLabel(l.telefone):'—'],['Nascimento',l.nascimento?brDate(l.nascimento,{day:'2-digit',month:'2-digit',year:'numeric'}):'—'],['Origem',l.origem||'—'],['Instagram',l.instagram||'—'],['Entrou',l.criado_em?new Date(l.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—']].forEach(([k,v])=>{const r=EL('div','inforow');r.innerHTML='<span class="k"></span><span class="v"></span>';r.querySelector('.k').textContent=k;r.querySelector('.v').textContent=v;d.appendChild(r);});
-    if(l.obs){const o=EL('div');o.style.marginTop='12px';o.innerHTML='<div class="eyebrow" style="margin-bottom:4px">Observações</div>';o.appendChild(Object.assign(EL('div'),{textContent:l.obs,style:'font-size:14px'}));d.appendChild(o);}
+    if(l.obs){const o=EL('div');o.style.marginTop='12px';o.innerHTML='<div class="eyebrow" style="margin-bottom:4px">Observações da cliente</div>';o.appendChild(Object.assign(EL('div'),{textContent:l.obs,style:'font-size:14px'}));d.appendChild(o);}
     if(l.proxima_acao)d.appendChild(Object.assign(EL('div','muted'),{textContent:'→ '+l.proxima_acao,style:'margin-top:10px;font-size:13px'}));
     d.appendChild(servicosBloco(id,()=>ov.remove()));
     const footr=EL('div');footr.style.cssText='display:flex;gap:8px;margin-top:14px';
