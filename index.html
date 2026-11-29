@@ -804,7 +804,7 @@ function cardLead(l){
       const ic=EL('span','svic'); ic.textContent=a.status==='realizado'?'✓':a.status==='faltou'?'✕':'•';
       ic.style.color=a.status==='realizado'?'var(--win)':a.status==='faltou'?'var(--alert)':'var(--muted)';
       line.appendChild(ic);
-      const t=EL('span','svtx',(sv.nome||'serviço')+' · '+(pro.nome||''));
+      const t=EL('span','svtx',(sv.nome||(a.servico_id?'serviço':'⏳ A definir'))+' · '+(pro.nome||''));
       if(a.status==='faltou')t.style.textDecoration='line-through';
       line.appendChild(t);
       const quando=a.status==='realizado'?(a.realizado_em||a.inicio):a.inicio;
@@ -934,7 +934,7 @@ function servicosBloco(id,closer){
     const sv=servById(a.servico_id),pro=proById(a.profissional_id);
     const row=EL('div','svrow');
     const topr=EL('div','row spread'); const infoc=EL('div');
-    infoc.appendChild(Object.assign(EL('div'),{textContent:sv.nome||'servico',style:'font-weight:600'}));
+    infoc.appendChild(Object.assign(EL('div'),{textContent:sv.nome||(a.servico_id?'servico':'⏳ A definir'),style:'font-weight:600'}));
     const metaTxt=[pro.nome, a.inicio?(new Date(a.inicio).toLocaleDateString('pt-BR')+' '+hhmm(new Date(a.inicio))):'', (canMoney(a.profissional_id)&&valorMostra(a)!=null)?fmt(valorMostra(a)):'', (a.desconto>0&&canMoney(a.profissional_id))?('desc '+fmt(a.desconto)):''].filter(Boolean).join(' · ');
     infoc.appendChild(Object.assign(EL('div','muted'),{textContent:metaTxt,style:'font-size:12.5px'}));
     if(a.obs)infoc.appendChild(Object.assign(EL('div'),{textContent:'📝 '+a.obs,style:'font-size:12.5px;margin-top:2px;color:var(--gold)'}));
@@ -1010,7 +1010,7 @@ function openLead(id){
     const vc=EL('button','btn ghost sm','Cadastro completo');vc.onclick=()=>{ov.remove();openCliente(clienteDoLead(id))};footr.appendChild(vc);
     d.appendChild(footr); return d; };
   const atividadesView=()=>{ const d=EL('div'); const items=[];
-    servicosDoLead(id).forEach(a=>{const sv=servById(a.servico_id),pro=proById(a.profissional_id);const dt=a.realizado_em||a.inicio;const st=a.status==='realizado'?'Realizou':(a.status==='faltou'?'Faltou':'Agendado');items.push({dt,tt:st+' · '+(sv.nome||'serviço'),td:[pro.nome,dt?brDate(dt,{day:'2-digit',month:'2-digit'})+' '+hhmm(new Date(dt)):''].filter(Boolean).join(' · ')});});
+    servicosDoLead(id).forEach(a=>{const sv=servById(a.servico_id),pro=proById(a.profissional_id);const dt=a.realizado_em||a.inicio;const st=a.status==='realizado'?'Realizou':(a.status==='faltou'?'Faltou':'Agendado');items.push({dt,tt:st+' · '+(sv.nome||(a.servico_id?'serviço':'A definir')),td:[pro.nome,dt?brDate(dt,{day:'2-digit',month:'2-digit'})+' '+hhmm(new Date(dt)):''].filter(Boolean).join(' · ')});});
     if(l.retorno)items.push({dt:l.retorno,tt:'Retorno marcado',td:brDate(l.retorno,{day:'2-digit',month:'2-digit',year:'numeric'})});
     const conv=(S.conversas||[]).find(c=>(c.telefone||'').replace(/\D/g,'')===telK); if(conv&&conv.ultima_em)items.push({dt:conv.ultima_em,tt:'Última mensagem',td:prettyMsg(conv.ultima_msg).slice(0,40)});
     if(l.criado_em)items.push({dt:l.criado_em,tt:'Entrou no funil'+(l.origem?' · '+l.origem:''),td:new Date(l.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})});
@@ -1679,7 +1679,12 @@ function openAgendamento(ag,prefill){
   const nome=inp('text', ag?ag.cliente_nome:(prefill.cliente_nome||''),'Nome da cliente');
   const tel=inp('text', ag?ag.cliente_telefone:(prefill.cliente_telefone||''),'WhatsApp');
   let servOpts=S.servicos.map(s=>[s.id,s.nome+' · '+(proById(s.profissional_id).nome||'')]);
-  const serv=sel(servOpts, ag?ag.servico_id:(prefill.servico_id||''),'— serviço —');
+  servOpts.unshift(['DEF','⏳ A definir (escolher profissional e tempo)']);
+  const serv=sel(servOpts, ag?(ag.servico_id||'DEF'):(prefill.servico_id||''),'— serviço —');
+  // quando "A definir": reserva o horário só com profissional + tempo, serviço decidido na hora
+  const proSelDef=sel(S.profissionais.map(p=>[p.id,p.nome]), ag?ag.profissional_id:'', '— profissional —');
+  const tempoDef=sel([['30','30 min'],['45','45 min'],['60','1 hora'],['90','1h30'],['120','2 horas']], (ag&&!ag.servico_id&&ag.fim)?String(Math.max(1,Math.round((new Date(ag.fim)-new Date(ag.inicio))/60000))):'60');
+  const defBox=EL('div'); const defTwo=EL('div','two'); defTwo.appendChild(field('Profissional',proSelDef)); defTwo.appendChild(field('Tempo (reserva)',tempoDef)); defBox.appendChild(defTwo); defBox.hidden=true;
   const data=inp('date', ag?ag.inicio.slice(0,10):S.agDay);
   const hora=inp('time', ag?hhmm(new Date(ag.inicio)):(prefill.hora||'09:00'));
   const obs=document.createElement('textarea');obs.rows=2;obs.value=ag?(ag.obs||''):'';obs.placeholder='Observações';
@@ -1688,13 +1693,18 @@ function openAgendamento(ag,prefill){
   const warn=EL('div');warn.style.cssText='font-size:13px;margin:4px 0';
   let confirmed=false, confirmedDay=false;
   const resetConf=()=>{confirmed=false;confirmedDay=false;save.textContent='Salvar';warn.textContent=''};
-  const refresh=()=>{const s=servById(serv.value),p=proById(s.profissional_id);
+  const refresh=()=>{
+    if(serv.value==='DEF'){ defBox.hidden=false; const p=proById(proSelDef.value);
+      info.innerHTML = proSelDef.value ? ('Profissional: <b>'+(p.nome||'?')+'</b> · reservar <b>'+(tempoDef.value||'60')+' min</b> · <i>serviço a definir</i>') : '<i>Escolha a profissional e o tempo abaixo.</i>';
+      return; }
+    defBox.hidden=true;
+    const s=servById(serv.value),p=proById(s.profissional_id);
     if(!s.id){info.textContent='';return;}
     let txt='Profissional: <b>'+(p.nome||'?')+'</b> · duração '+(s.tempo_min||30)+' min';
     const pr=S.precos[s.id];
     if(pr&&canMoney(s.profissional_id)){const d=Number(desc.value)||0;txt+=' · <b class="gold">'+fmt(Number(pr.preco)-d)+'</b>'+(d>0?' (desc '+fmt(d)+')':'');}
     info.innerHTML=txt;};
-  serv.onchange=()=>{refresh();resetConf()}; data.oninput=resetConf; hora.oninput=resetConf; desc.oninput=()=>{refresh();resetConf()};
+  serv.onchange=()=>{refresh();resetConf()}; proSelDef.onchange=()=>{refresh();resetConf()}; tempoDef.onchange=()=>{refresh();resetConf()}; data.oninput=resetConf; hora.oninput=resetConf; desc.oninput=()=>{refresh();resetConf()};
   // BUSCA de cliente já cadastrada (só em agendamento novo, sem lead vindo pronto). Opcional: se não escolher ninguém, digita na mão.
   if(!isEdit && !prefill.lead_id){
     const sWrap=EL('div');sWrap.style.cssText='position:relative';
@@ -1719,7 +1729,7 @@ function openAgendamento(ag,prefill){
     // se editar o nome na mão depois de ter escolhido, desvincula (vira cliente digitada)
     nome.addEventListener('input',limpar); tel.addEventListener('input',limpar);
   }
-  m.appendChild(field('Cliente',nome)); m.appendChild(field('WhatsApp',tel)); m.appendChild(field('Serviço',serv)); m.appendChild(info); refresh();
+  m.appendChild(field('Cliente',nome)); m.appendChild(field('WhatsApp',tel)); m.appendChild(field('Serviço',serv)); m.appendChild(defBox); m.appendChild(info); refresh();
   const two=EL('div','two'); two.appendChild(field('Data',data)); two.appendChild(field('Hora',hora)); m.appendChild(two);
   m.appendChild(field('Desconto (R$), se teve',desc));
   m.appendChild(field('Observações',obs)); m.appendChild(warn);
@@ -1728,10 +1738,16 @@ function openAgendamento(ag,prefill){
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{
-    const s=servById(serv.value); if(!s.id){warn.textContent='Escolha um serviço.';warn.style.color='var(--alert)';return;}
-    const proId=s.profissional_id;
+    const isDef=serv.value==='DEF'; let proId, durMin, servId, svNome;
+    if(isDef){
+      if(!proSelDef.value){warn.textContent='Escolha a profissional.';warn.style.color='var(--alert)';return;}
+      proId=proSelDef.value; durMin=Number(tempoDef.value)||60; servId=null; svNome='';
+    } else {
+      const s=servById(serv.value); if(!s.id){warn.textContent="Escolha um serviço (ou 'A definir' lá em cima).";warn.style.color='var(--alert)';return;}
+      proId=s.profissional_id; durMin=s.tempo_min||30; servId=serv.value; svNome=s.nome;
+    }
     const inicio=new Date(data.value+'T'+hora.value+':00');
-    const fim=new Date(inicio.getTime()+(s.tempo_min||30)*60000);
+    const fim=new Date(inicio.getTime()+durMin*60000);
     // estúdio não abre domingo (0) nem segunda (1) — pergunta antes de agendar mesmo assim
     const wd=inicio.getDay();
     if((wd===0||wd===1) && !confirmedDay){
@@ -1745,7 +1761,7 @@ function openAgendamento(ag,prefill){
       warn.style.color='var(--warn)'; confirmed=true; save.textContent='Agendar mesmo assim'; return;
     }
     save.textContent='Salvando…';
-    const row={cliente_nome:nome.value.trim(),cliente_telefone:tel.value.trim()||null,servico_id:serv.value,profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),desconto:Number(desc.value)||0,obs:obs.value.trim()||null};
+    const row={cliente_nome:nome.value.trim(),cliente_telefone:tel.value.trim()||null,servico_id:servId,profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),desconto:Number(desc.value)||0,obs:obs.value.trim()||null};
     if(!isEdit) row.status='marcado';
     // todo serviço pertence a um card de cliente — acha ou cria (sem duplicar)
     let leadId = prefill.lead_id || (isEdit?ag.lead_id:null);
@@ -1765,7 +1781,7 @@ function openAgendamento(ag,prefill){
     try{
       const pro=proById(proId)||{};
       const gr=await sb.functions.invoke('agenda-sync',{body:{
-        titulo:(s.nome||'Atendimento')+' · '+(nome.value.trim()||'Cliente'),
+        titulo:(svNome||'Atendimento')+' · '+(nome.value.trim()||'Cliente'),
         descricao:'Cliente: '+(nome.value.trim()||'')+(tel.value.trim()?' ('+tel.value.trim()+')':'')+'\nProfissional: '+(pro.nome||''),
         inicio:inicio.toISOString(), fim:fim.toISOString(),
         convidado_email:pro.email||undefined, event_id:gid||undefined}});
@@ -1774,8 +1790,8 @@ function openAgendamento(ag,prefill){
     }catch(_){}
     ov.remove(); await loadAll();
     if(leadId){ await recomputeEtapa(leadId); await loadAll(); }
-    if(!isEdit && leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome, s.nome); }catch(_){} } // agendamento NOVO -> mensagem de agendamento
-    else if(isEdit && leadId && ag && ag.inicio!==row.inicio){ try{ await enviarRemarcado(leadId, row.inicio, (proById(proId)||{}).nome, s.nome); }catch(_){} } // remarcou (mudou data/hora) -> aviso de remarcado
+    if(!isEdit && leadId){ try{ await enviarLinkCadastro(leadId, row.inicio, (proById(proId)||{}).nome, svNome||'atendimento'); }catch(_){} } // agendamento NOVO -> mensagem de agendamento
+    else if(isEdit && leadId && ag && ag.inicio!==row.inicio){ try{ await enviarRemarcado(leadId, row.inicio, (proById(proId)||{}).nome, svNome||'atendimento'); }catch(_){} } // remarcou (mudou data/hora) -> aviso de remarcado
     render();
   };
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
