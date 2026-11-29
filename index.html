@@ -2386,7 +2386,7 @@ function viewConversas(){
   const rows=EL('div','walrows'); left.appendChild(rows);
   const showEmpty=()=>{ stopAlkeAudio(); right.innerHTML=''; const e=EL('div');e.style.cssText='margin:auto;text-align:center;color:var(--muted);font-size:14px;padding:30px';e.textContent='Escolha uma conversa à esquerda.';right.appendChild(e); layout.classList.remove('showchat'); S.convSel=null; drawRows(); };
   const openIn=async(tel)=>{ stopAlkeAudio(); S.convSel=tel; layout.classList.add('showchat'); right.innerHTML=''; right.appendChild(Object.assign(EL('div','muted'),{textContent:'Abrindo…',style:'margin:auto'})); const el=await threadView(tel,{onBack:showEmpty,onSent:drawRows}); right.innerHTML=''; right.appendChild(el); if(el._toBottom)el._toBottom(); drawRows(); };
-  const drawRows=()=>{ rows.innerHTML=''; updCnt();
+  const drawRows=()=>{ const _keepScroll=rows.scrollTop; rows.innerHTML=''; updCnt(); requestAnimationFrame(()=>{try{rows.scrollTop=_keepScroll;}catch(_){}});
     const q=search.value.trim().toLowerCase();
     const arr=(S.conversas||[]).slice().sort((a,b)=>new Date(b.ultima_em||0)-new Date(a.ultima_em||0)).filter(c=>{const nm=nomeDaConversa(c).toLowerCase();return !q||nm.includes(q)||(c.telefone||'').includes(q);});
     if(!arr.length){rows.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma conversa ainda.',style:'padding:16px;font-size:13px;text-align:center'}));return;}
@@ -2420,9 +2420,13 @@ function viewConversas(){
   if(S.convSel) openIn(S.convSel); else showEmpty();
   // TEMPO REAL: lista atualiza sozinha (nova msg, contagem, última mensagem)
   try{
+    let _convRefTimer=null;
     const chan=sb.channel('convs-'+Date.now())
       .on('postgres_changes',{event:'*',schema:'public',table:'conversas'},()=>{
-        sb.from('conversas').select('*').order('ultima_em',{ascending:false,nullsFirst:false}).then(({data})=>{ if(data){S.conversas=data;drawRows();try{renderShell();}catch(_){}} });
+        // junta rajadas (ex: fotos sendo guardadas) num refresh só, pra não remontar a lista toda hora
+        clearTimeout(_convRefTimer); _convRefTimer=setTimeout(()=>{
+          sb.from('conversas').select('*').order('ultima_em',{ascending:false,nullsFirst:false}).then(({data})=>{ if(data){S.conversas=data;drawRows();try{renderShell();}catch(_){}} });
+        },700);
       }).subscribe();
     try{ const mo=new MutationObserver(()=>{ if(!document.body.contains(w)){ try{sb.removeChannel(chan);}catch(_){} mo.disconnect(); } }); mo.observe(document.body,{childList:true,subtree:true}); }catch(_){}
   }catch(_){}
