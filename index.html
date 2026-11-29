@@ -2041,7 +2041,8 @@ async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
   if(r&&r.ok){ await sb.from('leads').update({link_cadastro_em:new Date().toISOString()}).eq('id',leadId); } // marca sempre a última msg de agendamento
 }
 function telLabel(t){ const d=String(t||'').replace(/\D/g,''); const n=d.replace(/^55/,''); if(n.length>=10){const ddd=n.slice(0,2),rest=n.slice(2); return '('+ddd+') '+rest.slice(0,rest.length-4)+'-'+rest.slice(-4);} return String(t||''); }
-function nomeDaConversa(c){ const key=(c.telefone||'').replace(/\D/g,''); const l=S.leads.find(x=>x.telefone&&x.telefone.replace(/\D/g,'')===key); return (l&&l.nome)||c.nome||telLabel(c.telefone); }
+// nome a mostrar na conversa: ignora o placeholder "Cliente XXXX" — prefere nome real do cadastro, senão o nome do WhatsApp, senão o número
+function nomeDaConversa(c){ const isReal=(n)=>!!(n&&n.trim()&&!/^Cliente\s*\d{3,4}$/i.test(n.trim())); const key=(c.telefone||'').replace(/\D/g,''); const l=S.leads.find(x=>x.telefone&&x.telefone.replace(/\D/g,'')===key); if(l&&isReal(l.nome))return l.nome.trim(); if(isReal(c.nome))return c.nome.trim(); return telLabel(c.telefone)||(c.nome||''); }
 // quem está atendendo esta conversa AGORA (só interno, cliente não vê) — se for outra pessoa e recente (<45s)
 function atendendoLabel(c){ if(!c||!c.atendendo_por||!c.atendendo_em)return null; const me=(S.me&&S.me.nome)||''; if(c.atendendo_por===me)return null; const ago=Date.now()-new Date(c.atendendo_em).getTime(); if(ago>45000)return null; return c.atendendo_por; }
 const _avTried={};
@@ -2052,13 +2053,15 @@ function _avEnqueue(fn,prio){ if(prio)_avQueue.unshift(fn); else _avQueue.push(f
 // bolinha de avatar: mostra foto se tiver (cacheada), senão inicial. fetchAvatar=true busca no WhatsApp (só na conversa aberta)
 function avatarEl(c,size,fetchAvatar,prio){ size=size||38;
   const d=EL('div');d.style.cssText='width:'+size+'px;height:'+size+'px;border-radius:50%;background:var(--goldsoft);color:var(--gold);font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden;font-size:'+Math.round(size*0.42)+'px';
-  d.textContent=(nomeDaConversa(c)[0]||'?').toUpperCase();
-  const setImg=(url)=>{ if(!url)return; const im=document.createElement('img');im.src=url;im.style.cssText='width:100%;height:100%;object-fit:cover';im.onload=()=>{d.textContent='';d.appendChild(im);};im.onerror=()=>{}; };
-  if(c.avatar_url){ setImg(c.avatar_url); return d; }
+  const _nmAv=nomeDaConversa(c); const _mAv=(_nmAv||'').match(/[A-Za-zÀ-ú]/); d.textContent=(_mAv?_mAv[0]:'?').toUpperCase();
+  const setImg=(url)=>{ if(!url)return; const im=document.createElement('img');im.src=url;im.style.cssText='width:100%;height:100%;object-fit:cover';im.onload=()=>{d.innerHTML='';d.appendChild(im);};im.onerror=()=>{}; };
+  if(c.avatar_url) setImg(c.avatar_url); // mostra a guardada na hora
   const tel=(c.telefone||'').replace(/\D/g,'');
-  // só busca se ainda não tentou nesta sessão E não checou nos últimos 30 dias (evita re-checar quem não tem foto)
-  const checado=c.avatar_em && (Date.now()-new Date(c.avatar_em).getTime() < 30*864e5);
-  if(fetchAvatar && tel && !_avTried[tel] && !checado){ _avTried[tel]=1;
+  // decide se busca (ou atualiza): abrir conversa (prio) refaz a cada 7 dias; na lista, a cada 30 dias.
+  // assim, se a cliente trocar a foto, atualiza sozinho quando você abre a conversa dela.
+  const ageDays=c.avatar_em?((Date.now()-new Date(c.avatar_em).getTime())/864e5):999;
+  const precisa = !c.avatar_url || ageDays > (prio?7:30);
+  if(fetchAvatar && tel && !_avTried[tel] && precisa){ _avTried[tel]=1;
     _avEnqueue(()=> fzapCall('avatar',{phone:tel}).then(r=>{
       const cc=(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===tel);
       const now=new Date().toISOString();
