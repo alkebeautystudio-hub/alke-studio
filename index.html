@@ -1695,6 +1695,30 @@ function openAgendamento(ag,prefill){
     if(pr&&canMoney(s.profissional_id)){const d=Number(desc.value)||0;txt+=' · <b class="gold">'+fmt(Number(pr.preco)-d)+'</b>'+(d>0?' (desc '+fmt(d)+')':'');}
     info.innerHTML=txt;};
   serv.onchange=()=>{refresh();resetConf()}; data.oninput=resetConf; hora.oninput=resetConf; desc.oninput=()=>{refresh();resetConf()};
+  // BUSCA de cliente já cadastrada (só em agendamento novo, sem lead vindo pronto). Opcional: se não escolher ninguém, digita na mão.
+  if(!isEdit && !prefill.lead_id){
+    const sWrap=EL('div');sWrap.style.cssText='position:relative';
+    const sInp=inp('text','','Digite o nome ou número');
+    const drop=EL('div');drop.style.cssText='position:absolute;left:0;right:0;top:100%;z-index:6;background:var(--surface);border:1px solid var(--line2);border-radius:10px;margin-top:3px;max-height:210px;overflow:auto;box-shadow:var(--shadow);display:none';
+    const pickTag=EL('div');pickTag.style.cssText='font-size:12.5px;color:var(--gold);font-weight:700;margin:2px 0 4px;display:none';
+    const limpar=()=>{ prefill.lead_id=null; pickTag.style.display='none'; };
+    sInp.oninput=()=>{ limpar(); const q=sInp.value.trim().toLowerCase(); const qd=q.replace(/\D/g,''); drop.innerHTML='';
+      if(q.length<2){drop.style.display='none';return;}
+      const seen={}; const matches=S.leads.filter(l=>{ const nm=(l.nome||'').trim(); const nml=nm.toLowerCase(); const tl=(l.telefone||'').replace(/\D/g,''); const nomeOk=nml.includes(q)&&!/^cliente\s*\d{3,4}$/i.test(nml); const telOk=qd.length>=3&&tl.includes(qd); if(!(nomeOk||telOk))return false; const k=tl||nml; if(seen[k])return false; seen[k]=1; return true; }).slice(0,8);
+      if(!matches.length){ const none=EL('div','muted');none.textContent='Nenhuma cliente encontrada — pode digitar o nome na mão abaixo.';none.style.cssText='padding:9px 10px;font-size:12.5px';drop.innerHTML='';drop.appendChild(none);drop.style.display='block';return; }
+      matches.forEach(l=>{ const it=EL('div');it.style.cssText='padding:8px 10px;cursor:pointer;border-bottom:1px solid var(--line)';it.onmouseover=()=>it.style.background='var(--goldsoft)';it.onmouseout=()=>it.style.background='';
+        it.appendChild(Object.assign(EL('div'),{textContent:l.nome||'(sem nome)',style:'font-weight:600;font-size:13.5px'}));
+        it.appendChild(Object.assign(EL('div','muted'),{textContent:telLabel(l.telefone)||'sem número',style:'font-size:12px'}));
+        it.onmousedown=(e)=>{ e.preventDefault(); nome.value=l.nome||''; tel.value=l.telefone||''; prefill.lead_id=l.id; pickTag.textContent='✓ Vinculado a '+(l.nome||telLabel(l.telefone)); pickTag.style.display='block'; drop.style.display='none'; sInp.value=''; };
+        drop.appendChild(it); });
+      drop.style.display='block';
+    };
+    sInp.onblur=()=>setTimeout(()=>{drop.style.display='none';},160);
+    sWrap.appendChild(sInp); sWrap.appendChild(drop);
+    m.appendChild(field('🔍 Buscar cliente já cadastrada (opcional)',sWrap)); m.appendChild(pickTag);
+    // se editar o nome na mão depois de ter escolhido, desvincula (vira cliente digitada)
+    nome.addEventListener('input',limpar); tel.addEventListener('input',limpar);
+  }
   m.appendChild(field('Cliente',nome)); m.appendChild(field('WhatsApp',tel)); m.appendChild(field('Serviço',serv)); m.appendChild(info); refresh();
   const two=EL('div','two'); two.appendChild(field('Data',data)); two.appendChild(field('Hora',hora)); m.appendChild(two);
   m.appendChild(field('Desconto (R$), se teve',desc));
