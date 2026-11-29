@@ -1682,7 +1682,7 @@ function openAgendamento(ag,prefill){
   servOpts.unshift(['DEF','⏳ A definir (escolher profissional e tempo)']);
   const serv=sel(servOpts, ag?(ag.servico_id||'DEF'):(prefill.servico_id||''),'— serviço —');
   // quando "A definir": reserva o horário só com profissional + tempo, serviço decidido na hora
-  const proSelDef=sel(S.profissionais.map(p=>[p.id,p.nome]), ag?ag.profissional_id:'', '— profissional —');
+  const proSelDef=sel(S.pros.filter(p=>p.presta_servico!==false).map(p=>[p.id,p.nome]), ag?ag.profissional_id:'', '— profissional —');
   const tempoDef=sel([['30','30 min'],['45','45 min'],['60','1 hora'],['90','1h30'],['120','2 horas']], (ag&&!ag.servico_id&&ag.fim)?String(Math.max(1,Math.round((new Date(ag.fim)-new Date(ag.inicio))/60000))):'60');
   const defBox=EL('div'); const defTwo=EL('div','two'); defTwo.appendChild(field('Profissional',proSelDef)); defTwo.appendChild(field('Tempo (reserva)',tempoDef)); defBox.appendChild(defTwo); defBox.hidden=true;
   const data=inp('date', ag?ag.inicio.slice(0,10):S.agDay);
