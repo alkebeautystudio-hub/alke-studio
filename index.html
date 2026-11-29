@@ -2350,8 +2350,12 @@ function viewConversas(){
       const l1=EL('div');l1.style.cssText='display:flex;align-items:center;gap:6px';
       const unread=c.nao_lidas>0;
       if(unread) row.style.background='color-mix(in srgb,var(--win) 9%,transparent)';
-      l1.appendChild(Object.assign(EL('div'),{textContent:nomeDaConversa(c),style:'font-weight:'+(unread?'700':'600')+';color:'+(unread?'var(--ink)':'inherit')+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto'}));
+      const _nomeConv=nomeDaConversa(c);
+      l1.appendChild(Object.assign(EL('div'),{textContent:_nomeConv,style:'font-weight:'+(unread?'700':'600')+';color:'+(unread?'var(--ink)':'inherit')+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto'}));
       mid.appendChild(l1);
+      // número do contato na frente, pra identificar sem precisar abrir a conversa
+      const _numLabel=telLabel(c.telefone);
+      if(_numLabel && _numLabel!==_nomeConv) mid.appendChild(Object.assign(EL('div','muted'),{textContent:_numLabel,style:'font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
       const _atl=atendendoLabel(c);
       if(_atl) mid.appendChild(Object.assign(EL('div'),{textContent:'🟠 '+_atl+' está atendendo',style:'font-size:12px;color:var(--warn);font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
       else mid.appendChild(Object.assign(EL('div','muted'),{textContent:prettyMsg(c.ultima_msg).slice(0,42),style:'font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
