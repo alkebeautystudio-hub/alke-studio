@@ -1802,7 +1802,7 @@ function agMonth(pros){
   const iso2=(d)=>yy+'-'+String(mm+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
   for(let i=0;i<first;i++){const c=EL('div','mcell out');grid.appendChild(c);}
   const detalhe=EL('div'); detalhe.style.marginTop='14px';
-  const abrirDia=(iso)=>{
+  const abrirDia=(iso)=>{ S.agMonthSel=iso; // guarda o dia escolhido pra não resetar quando a tela atualizar sozinha
     grid.querySelectorAll('.mcell.sel').forEach(c=>c.classList.remove('sel'));
     const cell=grid.querySelector('[data-iso="'+iso+'"]'); if(cell)cell.classList.add('sel');
     detalhe.innerHTML=''; const list=(monthAgs[iso]||[]).slice().sort((a,b)=>new Date(a.inicio)-new Date(b.inicio));
@@ -1839,7 +1839,9 @@ function agMonth(pros){
   const leg=EL('div','mleg'); pros.forEach(p=>{ const s=EL('span'); const dt=EL('i','mdot');dt.style.background=p.cor||'#A8823A';s.appendChild(dt);s.appendChild(document.createTextNode(p.nome));leg.appendChild(s); }); w.appendChild(leg);
   w.appendChild(detalhe);
   // já abre o dia de hoje (ou o primeiro com horário) selecionado
-  const openInicial = (todayISO.slice(0,7)===iso2(1).slice(0,7)) ? todayISO : (Object.keys(monthAgs).sort()[0]||iso2(1));
+  const curMes=iso2(1).slice(0,7); // yyyy-mm do mês exibido
+  const openInicial = (S.agMonthSel && S.agMonthSel.slice(0,7)===curMes) ? S.agMonthSel
+    : ((todayISO.slice(0,7)===curMes) ? todayISO : (Object.keys(monthAgs).sort()[0]||iso2(1)));
   abrirDia(openInicial);
   return w;
 }
