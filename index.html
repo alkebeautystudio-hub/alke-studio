@@ -2652,9 +2652,12 @@ function viewClientes(){
   const countEl=EL('div','kcount');w.appendChild(countEl);
   const list=EL('div','klist');w.appendChild(list);
   const inic=(nm)=>{const p=(nm||'').trim().split(/\s+/).filter(Boolean);return ((p[0]||'')[0]||'?').toUpperCase()+(p.length>1?(p[p.length-1][0]||'').toUpperCase():'');};
+  // nome esperto: cadastro real -> nome do WhatsApp (salvo/perfil) -> "Cliente XXXX" (igual a aba Conversas)
+  const isRealNome=(n)=>!!(n&&n.trim()&&!/^cliente\s*\d{3,4}$/i.test(n.trim()));
+  const nomeCliente=(c)=>{ if(isRealNome(c.nome))return c.nome.trim(); const cv=(S.conversas||[]).find(x=>x.telefone&&canonTel(x.telefone)===canonTel(c.telefone)); if(cv&&isRealNome(cv.nome))return cv.nome.trim(); return c.nome||telLabel(c.telefone)||'Cliente'; };
   const draw=()=>{ list.innerHTML='';
     const q=search.value.trim().toLowerCase();
-    const arr=clientes.filter(c=>!q||(c.nome||'').toLowerCase().includes(q)||(c.telefone||'').includes(q)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+    const arr=clientes.filter(c=>!q||nomeCliente(c).toLowerCase().includes(q)||(c.telefone||'').includes(q)).sort((a,b)=>nomeCliente(a).localeCompare(nomeCliente(b)));
     countEl.innerHTML='<b>'+arr.length+'</b> '+(arr.length===1?'cliente':'clientes')+' · ordem alfabética';
     if(!arr.length){ list.appendChild(Object.assign(EL('div'),{textContent:'Nenhuma cliente ainda.',style:'padding:20px;color:var(--muted);font-size:13.5px;text-align:center'})); return; }
     arr.forEach(c=>{ const ids=c.leads.map(l=>l.id);
@@ -2666,7 +2669,7 @@ function viewClientes(){
       const cv=(S.conversas||[]).find(x=>x.telefone&&canonTel(x.telefone)===canonTel(c.telefone))||{telefone:c.telefone,nome:c.nome};
       const av=avatarEl(cv,43,false); if(bd&&bd.today&&!cv.avatar_url){av.textContent='🎂';} row.appendChild(av);
       const mid=EL('div','kmid');
-      mid.appendChild(Object.assign(EL('div','kname'),{textContent:c.nome||'—'}));
+      mid.appendChild(Object.assign(EL('div','kname'),{textContent:nomeCliente(c)}));
       mid.appendChild(Object.assign(EL('div','ksub'),{textContent:telLabel(c.telefone)||'sem número'}));
       row.appendChild(mid);
       const right=EL('div','kright');
