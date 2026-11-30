@@ -1834,34 +1834,12 @@ function openConfigConfirma(){
   m.appendChild(field('Horário de envio (0-23h)',horaA));
   const taAniv=document.createElement('textarea');taAniv.rows=10;taAniv.value=cfg.aniversario_msg||MSG_ANIVERSARIO_DEF;taAniv.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';
   m.appendChild(field('A mensagem ([nome] = primeiro nome da cliente)',taAniv));
-  // ===== RELATÓRIO DA MANHÃ (pra cada profissional) =====
-  const MSG_MANHA_DEF='☀️ Bom dia, [nome]! Você tem [n] atendimento(s) hoje:\n[lista]\nEntra no sistema pra conferir os detalhes e ver se estão todas confirmadas 💛';
-  m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)',textContent:'Relatório da manhã (pra profissional)'}));
-  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'De manhã, cada profissional recebe no WhatsApp dela os atendimentos do dia. [nome]=primeiro nome dela · [n]=quantidade · [lista]=os horários (com ✓ confirmada ou “conferir”). Precisa do WhatsApp dela cadastrado na Equipe.'}));
-  const mnOn=cfg.relatorio_manha_auto===true;
-  const ligaMN=document.createElement('input');ligaMN.type='checkbox';ligaMN.checked=mnOn;ligaMN.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
-  const llMN=EL('label');llMN.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';llMN.appendChild(ligaMN);llMN.appendChild(document.createTextNode('Ligado'));m.appendChild(llMN);
-  const horaMN=inp('number',cfg.relatorio_manha_hora!=null?cfg.relatorio_manha_hora:8);horaMN.min=0;horaMN.max=23;
-  m.appendChild(field('Horário de envio (0-23h)',horaMN));
-  const taMN=document.createElement('textarea');taMN.rows=5;taMN.value=cfg.relatorio_manha_msg||MSG_MANHA_DEF;taMN.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';
-  m.appendChild(field('A mensagem',taMN));
-  // ===== AVISO DA NOITE (confirmar + pendências) =====
-  const MSG_NOITE_DEF='🌙 Oi, [nome]! Antes de encerrar, confirma como foram os atendimentos de hoje:\n[lista]\nEntra no sistema e marca se realizou, faltou ou remarcou. Não esquece! 💛';
-  m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)',textContent:'Aviso da noite (pendências do dia)'}));
-  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'No fim do dia, lembra a profissional dos atendimentos que ela AINDA NÃO marcou (realizou/faltou/remarcou). Se tá tudo marcado, não manda. [nome]=primeiro nome · [lista]=os pendentes.'}));
-  const noOn=cfg.aviso_noite_auto===true;
-  const ligaNO=document.createElement('input');ligaNO.type='checkbox';ligaNO.checked=noOn;ligaNO.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
-  const llNO=EL('label');llNO.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';llNO.appendChild(ligaNO);llNO.appendChild(document.createTextNode('Ligado'));m.appendChild(llNO);
-  const horaNO=inp('number',cfg.aviso_noite_hora!=null?cfg.aviso_noite_hora:20);horaNO.min=0;horaNO.max=23;
-  m.appendChild(field('Horário de envio (0-23h)',horaNO));
-  const taNO=document.createElement('textarea');taNO.rows=5;taNO.value=cfg.aviso_noite_msg||MSG_NOITE_DEF;taNO.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';
-  m.appendChild(field('A mensagem',taNO));
   const act=EL('div','mactions');
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{ save.textContent='Salvando…';
     const novas=tas.map(t=>t.value.trim()).filter(Boolean);
-    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF),msg_agend_remarcado:(taRem.value.trim()||MSG_AGEND_REMARCADO_DEF),aniversario_auto:ligaA.checked,aniversario_hora:Math.max(0,Math.min(23,Number(horaA.value)||8)),aniversario_msg:(taAniv.value.trim()||MSG_ANIVERSARIO_DEF),relatorio_manha_auto:ligaMN.checked,relatorio_manha_hora:Math.max(0,Math.min(23,Number(horaMN.value)||8)),relatorio_manha_msg:(taMN.value.trim()||MSG_MANHA_DEF),aviso_noite_auto:ligaNO.checked,aviso_noite_hora:Math.max(0,Math.min(23,Number(horaNO.value)||20)),aviso_noite_msg:(taNO.value.trim()||MSG_NOITE_DEF)};
+    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF),msg_agend_remarcado:(taRem.value.trim()||MSG_AGEND_REMARCADO_DEF),aniversario_auto:ligaA.checked,aniversario_hora:Math.max(0,Math.min(23,Number(horaA.value)||8)),aniversario_msg:(taAniv.value.trim()||MSG_ANIVERSARIO_DEF)};
     S.config=Object.assign({},S.config,upd);
     try{ await sb.from('studio_config').update(upd).eq('id',1); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); render();
@@ -3125,8 +3103,40 @@ function openCliente(c){
   const ov=overlay(m);
 }
 
+const MSG_MANHA_DEF='☀️ Bom dia, [nome]! Você tem [n] atendimento(s) hoje:\n[lista]\nEntra no sistema pra conferir os detalhes e ver se estão todas confirmadas 💛';
+const MSG_NOITE_DEF='🌙 Oi, [nome]! Antes de encerrar, confirma como foram os atendimentos de hoje:\n[lista]\nEntra no sistema e marca se realizou, faltou ou remarcou. Não esquece! 💛';
+function openConfigAvisosEquipe(){
+  const cfg=S.config||{};
+  const m=EL('div','modal');m.appendChild(EL('h3',null,'Avisos automáticos (equipe)'));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12.5px',textContent:'Mensagens no WhatsApp DAS PROFISSIONAIS (nada a ver com as clientes). Pega o WhatsApp cadastrado em cada profissional aqui na Equipe.'}));
+  const secHead=(t)=>Object.assign(EL('div','eyebrow'),{style:'display:block;margin:16px 0 4px;padding-top:12px;border-top:1px solid var(--line)',textContent:t});
+  const toggle=(ch)=>{const i=document.createElement('input');i.type='checkbox';i.checked=ch;i.style.cssText='width:18px;height:18px;accent-color:var(--gold)';const l=EL('label');l.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';l.appendChild(i);l.appendChild(document.createTextNode('Ligado'));return {i,l};};
+  const ta=(v)=>{const t=document.createElement('textarea');t.rows=5;t.value=v;t.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';return t;};
+  // manhã
+  m.appendChild(secHead('Relatório da manhã'));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px',textContent:'De manhã cada profissional recebe os atendimentos do dia. [nome]=primeiro nome · [n]=quantidade · [lista]=horários (com ✓ confirmada ou “conferir”).'}));
+  const mn=toggle(cfg.relatorio_manha_auto===true);m.appendChild(mn.l);
+  const horaMN=inp('number',cfg.relatorio_manha_hora!=null?cfg.relatorio_manha_hora:8);horaMN.min=0;horaMN.max=23;m.appendChild(field('Horário (0-23h)',horaMN));
+  const taMN=ta(cfg.relatorio_manha_msg||MSG_MANHA_DEF);m.appendChild(field('A mensagem',taMN));
+  // noite
+  m.appendChild(secHead('Aviso da noite (pendências)'));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px',textContent:'No fim do dia lembra a profissional dos atendimentos que ela ainda NÃO marcou. Se tá tudo marcado, não manda. [nome]=primeiro nome · [lista]=pendentes.'}));
+  const no=toggle(cfg.aviso_noite_auto===true);m.appendChild(no.l);
+  const horaNO=inp('number',cfg.aviso_noite_hora!=null?cfg.aviso_noite_hora:20);horaNO.min=0;horaNO.max=23;m.appendChild(field('Horário (0-23h)',horaNO));
+  const taNO=ta(cfg.aviso_noite_msg||MSG_NOITE_DEF);m.appendChild(field('A mensagem',taNO));
+  const act=EL('div','mactions');const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
+  const save=EL('button','btn','Salvar');
+  save.onclick=async()=>{ save.textContent='Salvando…';
+    const upd={relatorio_manha_auto:mn.i.checked,relatorio_manha_hora:Math.max(0,Math.min(23,Number(horaMN.value)||8)),relatorio_manha_msg:(taMN.value.trim()||MSG_MANHA_DEF),aviso_noite_auto:no.i.checked,aviso_noite_hora:Math.max(0,Math.min(23,Number(horaNO.value)||20)),aviso_noite_msg:(taNO.value.trim()||MSG_NOITE_DEF)};
+    S.config=Object.assign({},S.config,upd);
+    try{ await sb.from('studio_config').update(upd).eq('id',1); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
+    ov.remove(); render();
+  };
+  act.appendChild(cancel);act.appendChild(save);m.appendChild(act);const ov=overlay(m);
+}
 function viewEquipe(){
   const w=EL('div'); w.appendChild(pageHead('Equipe'));
+  const cfgBtn=EL('button','btn ghost sm','⚙️ Avisos automáticos (WhatsApp da equipe)');cfgBtn.style.cssText='margin-top:6px;width:100%';cfgBtn.onclick=openConfigAvisosEquipe;w.appendChild(cfgBtn);
   const visiveis = isAdmin()? S.pros : S.pros.filter(p=>!p.admin&&!p.socia); // sócia não vê admin nem a outra sócia
   w.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:2px;font-size:13.5px',textContent:visiveis.length+' pessoa'+(visiveis.length===1?'':'s')+' no time. Toque pra editar nome, cor, papel, WhatsApp, acesso e permissões.'}));
   const list=EL('div','klist');list.style.marginTop='14px';
