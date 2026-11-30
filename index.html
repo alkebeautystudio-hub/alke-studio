@@ -2380,6 +2380,7 @@ async function threadView(telefone, opts){
   hi.style.cursor='pointer'; hi.onclick=()=>openConversaMenu();
   try{ const av=head.querySelector('.av,.avatar,img'); if(av){av.style.cursor='pointer';av.onclick=()=>openConversaMenu();} }catch(_){}
   const sp=EL('div');sp.style.marginLeft='auto';head.appendChild(sp);
+  if(lead){const vb=EL('button','btn ghost sm','Ver card');vb.onclick=()=>{ if(opts.closeOverlay)opts.closeOverlay(); openLead(lead.id); };head.appendChild(vb);}
   const menuBtn=ibtn('<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>','iconbtn');menuBtn.title='Opções da conversa';menuBtn.onclick=()=>openConversaMenu();head.appendChild(menuBtn);
   wrap.appendChild(head);
   const body=EL('div','wabody'); body.appendChild(Object.assign(EL('div','muted'),{textContent:'Carregando…',style:'text-align:center;padding:10px;font-size:13px'})); wrap.appendChild(body);
@@ -2456,15 +2457,63 @@ async function threadView(telefone, opts){
     hd.appendChild(hdt); card.appendChild(hd);
     const close=()=>ovc.remove();
     const item=(ic,label,fn,danger)=>{ const it=EL('div');it.style.cssText='display:flex;align-items:center;gap:14px;padding:15px 20px;cursor:pointer;font-size:14.5px;border-bottom:1px solid var(--line);color:'+(danger?'var(--alert)':'var(--ink)');it.onmouseenter=()=>it.style.background='var(--surface2)';it.onmouseleave=()=>it.style.background=''; const i=EL('span');i.textContent=ic;i.style.cssText='width:22px;text-align:center;font-size:17px;flex:0 0 auto';it.appendChild(i);it.appendChild(Object.assign(EL('span'),{textContent:label}));it.onclick=fn;card.appendChild(it); return it; };
-    item('👤','Dados da cliente',()=>{ close(); if(lead){ if(opts.closeOverlay)opts.closeOverlay(); openLead(lead.id); } else openAgendamento(null,{cliente_nome:nomeDaConversa(c),cliente_telefone:tel}); });
-    item('📅','Agendar horário',()=>{ close(); const _rn=(n)=>!!(n&&n.trim()&&!/^cliente\s*\d{3,4}$/i.test(n.trim())); openAgendamento(null,{cliente_nome:_rn(c.nome)?c.nome.trim():(lead&&_rn(lead.nome)?lead.nome.trim():''),cliente_telefone:tel}); });
-    item('🔍','Buscar na conversa',()=>{ close(); toggleBusca(true); });
-    item('🖼️','Mídias da conversa',()=>{ close(); openMidias(); });
+    item('ⓘ','Dados do contato',()=>{ close(); openDadosContato(); });
+    item('🔍','Pesquisar',()=>{ close(); toggleBusca(true); });
+    item('🖼️','Mídia, links e docs',()=>{ close(); openMidias(); });
     item('🔖','Marcar como não lida',()=>{ close(); markUnread(); });
     item('📋','Copiar número',()=>{ close(); try{navigator.clipboard.writeText(telLabel(tel));}catch(_){} });
     const last=item('💬','Abrir no WhatsApp',()=>{ close(); try{window.open(waLink(tel),'_blank');}catch(_){} });
     last.style.borderBottom='none';
     const ovc=overlay(card);
+  }
+  function openDadosContato(){
+    const _mids=_msgs.filter(m=>!m.oculta && MIDIAS.includes(m.tipo) && !(m.apagada||m.tipo==='deleted')).length;
+    const _lead=lead||leadByTel(tel);
+    const _primeiro=(_msgs[0]&&_msgs[0].criado_em)||(_lead&&_lead.criado_em)||null;
+    const _ags=_lead?servicosDoLead(_lead.id).filter(a=>a.status==='realizado'):[];
+    const sc=EL('div','modal big');sc.style.cssText='padding:0;overflow:hidden;max-width:440px;width:100%';
+    const close=()=>ovd.remove();
+    // cabeçalho
+    const top=EL('div');top.style.cssText='display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)';
+    const bk=ibtn(ICON.back,'iconbtn');bk.onclick=close;top.appendChild(bk);
+    top.appendChild(Object.assign(EL('div'),{textContent:'Dados do contato',style:'font-weight:800;font-size:16px'}));
+    sc.appendChild(top);
+    // corpo rolável
+    const body2=EL('div');body2.style.cssText='max-height:72vh;overflow-y:auto;overflow-x:hidden';
+    // foto + nome + número
+    const hero=EL('div');hero.style.cssText='display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 16px 18px;text-align:center';
+    const bigAv=avatarEl(c,96,true,true);bigAv.style.flex='0 0 auto';hero.appendChild(bigAv);
+    hero.appendChild(Object.assign(EL('div'),{textContent:nomeDaConversa(c),style:'font-weight:800;font-size:21px;margin-top:4px'}));
+    hero.appendChild(Object.assign(EL('div','muted'),{textContent:telLabel(tel),style:'font-size:14.5px'}));
+    body2.appendChild(hero);
+    // botões redondos de ação
+    const acts=EL('div');acts.style.cssText='display:flex;justify-content:center;gap:18px;padding:0 16px 20px;flex-wrap:wrap';
+    const roundBtn=(ic,label,fn)=>{ const w=EL('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;width:62px'; const cir=EL('div');cir.style.cssText='width:52px;height:52px;border-radius:50%;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:21px;border:1px solid var(--line)';cir.textContent=ic; const tx=EL('div');tx.textContent=label;tx.style.cssText='font-size:12px;color:var(--muted);font-weight:600;text-align:center';w.appendChild(cir);w.appendChild(tx);w.onclick=fn;acts.appendChild(w); };
+    roundBtn('💬','WhatsApp',()=>{ try{window.open(waLink(tel),'_blank');}catch(_){} });
+    roundBtn('📅','Agendar',()=>{ close(); const _rn=(n)=>!!(n&&n.trim()&&!/^cliente\s*\d{3,4}$/i.test(n.trim())); openAgendamento(null,{cliente_nome:_rn(c.nome)?c.nome.trim():(_lead&&_rn(_lead.nome)?_lead.nome.trim():''),cliente_telefone:tel}); });
+    roundBtn('📋','Copiar',()=>{ try{navigator.clipboard.writeText(telLabel(tel));}catch(_){} });
+    if(_lead) roundBtn('👤','Ver card',()=>{ close(); if(opts.closeOverlay)opts.closeOverlay(); openLead(_lead.id); });
+    body2.appendChild(acts);
+    // helper de grupo-cartão
+    const grupo=(rows)=>{ const g=EL('div');g.style.cssText='margin:0 14px 14px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)'; rows.forEach((r,i)=>{ const row=EL('div');row.style.cssText='display:flex;align-items:center;gap:13px;padding:14px 16px;'+(i<rows.length-1?'border-bottom:1px solid var(--line);':'')+(r.fn?'cursor:pointer;':''); if(r.fn){row.onmouseenter=()=>row.style.background='var(--surface2)';row.onmouseleave=()=>row.style.background='';row.onclick=r.fn;} const ic=EL('span');ic.textContent=r.ic;ic.style.cssText='width:22px;text-align:center;font-size:18px;flex:0 0 auto'; const lb=EL('div');lb.style.cssText='flex:1;min-width:0;font-size:14.5px;color:'+(r.danger?'var(--alert)':'var(--ink)');lb.textContent=r.label; row.appendChild(ic);row.appendChild(lb); if(r.val!=null){const v=EL('span','muted');v.style.cssText='font-size:13.5px;flex:0 0 auto';v.textContent=r.val;row.appendChild(v);} if(r.fn){const ch=EL('span','muted');ch.textContent='›';ch.style.cssText='font-size:17px;flex:0 0 auto;margin-left:2px';row.appendChild(ch);} g.appendChild(row); }); body2.appendChild(g); };
+    // grupo 1 — da conversa
+    grupo([
+      {ic:'🖼️',label:'Mídia, links e docs',val:String(_mids),fn:()=>{ close(); openMidias(); }},
+      {ic:'🔍',label:'Pesquisar na conversa',fn:()=>{ close(); toggleBusca(true); }},
+      {ic:'🔖',label:'Marcar como não lida',fn:()=>{ close(); markUnread(); }},
+    ]);
+    // grupo 2 — sobre a cliente (puxado do sistema)
+    grupo([
+      {ic:'🗂️',label:'Origem do lead',val:(_lead&&_lead.origem)||'—'},
+      {ic:'💅',label:'Atendimentos feitos',val:String(_ags.length)},
+      {ic:'🕐',label:'Primeiro contato',val:_primeiro?new Date(_primeiro).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—'},
+    ]);
+    // rodapé — ver card completo
+    if(_lead) grupo([
+      {ic:'👤',label:'Ver card completo da cliente',fn:()=>{ close(); if(opts.closeOverlay)opts.closeOverlay(); openLead(_lead.id); }},
+    ]);
+    sc.appendChild(body2);
+    const ovd=overlay(sc);
   }
   try{ await sb.from('conversas').update({nao_lidas:0}).eq('telefone',telefone); const cc=(S.conversas||[]).find(x=>x.telefone===telefone); if(cc)cc.nao_lidas=0; }catch(_){}
   await loadMsgs();
