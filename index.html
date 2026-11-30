@@ -1545,7 +1545,7 @@ function despesasPanel(){
     const rt=EL('div');rt.style.cssText='display:flex;align-items:center;gap:8px';
     rt.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(d.valor)}));
     if(d.comprovante_url){const v=EL('a');v.href=d.comprovante_url;v.target='_blank';v.textContent='📎';v.title='Ver comprovante';v.style.textDecoration='none';rt.appendChild(v);}
-    if(isAdmin()||d.profissional_id===S.me.id){const x=EL('button','btn ghost sm','×');x.onclick=async()=>{if(!await confirmar({titulo:'Excluir gasto?',texto:'Esse gasto sai da conta. Não dá pra desfazer.',ok:'Excluir'}))return;await sb.from('despesas').delete().eq('id',d.id);await loadAll();render()};rt.appendChild(x);}
+    if(isAdmin()||isSocia()||d.profissional_id===S.me.id){const x=EL('button','btn ghost sm','×');x.onclick=async()=>{if(!await confirmar({titulo:'Excluir gasto?',texto:'Esse gasto sai da conta. Não dá pra desfazer.',ok:'Excluir'}))return;await sb.from('despesas').delete().eq('id',d.id);await loadAll();render()};rt.appendChild(x);}
     row.appendChild(rt);p.appendChild(row);
   });
   p.appendChild(Object.assign(EL('div'),{style:'display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--line2);font-weight:800',innerHTML:'<span>Total do mês</span><span class="serif">'+fmt(tot)+'</span>'}));
@@ -1659,7 +1659,7 @@ function openHistoricoAcertos(){
     row.appendChild(l);
     const r=EL('div');r.style.cssText='display:flex;align-items:center;gap:8px';r.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(a.valor)}));
     if(a.comprovante_url){const v=EL('a');v.href=a.comprovante_url;v.target='_blank';v.textContent='📎';v.style.textDecoration='none';r.appendChild(v);}
-    if(isAdmin()){const x=EL('button','btn ghost sm','×');x.onclick=async()=>{ if(!await confirmar({titulo:'Apagar acerto?',texto:'Remove do histórico e a dívida daquele mês volta a contar.',ok:'Apagar'}))return; await sb.from('acertos').delete().eq('id',a.id); ov.remove(); await loadAll(); render(); };r.appendChild(x);}
+    if(isAdmin()||isSocia()){const x=EL('button','btn ghost sm','×');x.onclick=async()=>{ if(!await confirmar({titulo:'Apagar acerto?',texto:'Remove do histórico e a dívida daquele mês volta a contar.',ok:'Apagar'}))return; await sb.from('acertos').delete().eq('id',a.id); ov.remove(); await loadAll(); render(); };r.appendChild(x);}
     row.appendChild(r); m.appendChild(row);
   });
   const act=EL('div','mactions');const cl=EL('button','btn','Fechar');cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
