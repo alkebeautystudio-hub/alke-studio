@@ -1284,12 +1284,14 @@ function viewPainel(){
   if(isAdmin()||isSocia()){
     // sócia abre na visão DELA; lá em cima escolhe Geral (empresa) ou outra profissional. Admin abre no Geral.
     if(S.dashPro===undefined){ S.dashPro = (isSocia()&&!isAdmin()) ? S.me.id : null; }
-    if(S.dashPro && !canMoney(S.dashPro)) S.dashPro=null;
+    // sócia NÃO vê o dashboard (faturamento) da OUTRA sócia — todo o resto é compartilhado
+    const podeVerDash=(p)=>canMoney(p.id) && !((isSocia()&&!isAdmin()) && p.socia && p.id!==S.me.id);
+    if(S.dashPro && !podeVerDash(proById(S.dashPro))) S.dashPro=null;
     // seletor: Geral ou a visão de uma profissional (só as que você pode ver)
     const chips=EL('div','rangebar'); chips.style.marginTop='6px';
     const mk=(label,val)=>{const b=EL('button','qk'+(S.dashPro===val?' on':''),label);b.onclick=()=>{S.dashPro=val;render()};return b};
     chips.appendChild(mk('Geral',null));
-    S.pros.filter(p=>p.presta_servico!==false && canMoney(p.id)).forEach(p=>chips.appendChild(mk(p.nome,p.id)));
+    S.pros.filter(p=>p.presta_servico!==false && podeVerDash(p)).forEach(p=>chips.appendChild(mk(p.nome,p.id)));
     w.appendChild(chips);
     if(S.dashPro){
       const pro=proById(S.dashPro); const r=resumo(S.dashPro); const naoSocia=!pro.socia; const pct=pctPro(pro);
@@ -1329,7 +1331,7 @@ function viewPainel(){
     w.appendChild(g);
     const pan=EL('div','panel'); pan.appendChild(EL('h3',null,'Por profissional'));
     pan.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Toque numa profissional pra ver tudo dela em detalhe.'}));
-    S.pros.filter(p=>p.presta_servico!==false && canMoney(p.id)).forEach(p=>{
+    S.pros.filter(p=>p.presta_servico!==false && podeVerDash(p)).forEach(p=>{
       const r=resumo(p.id); const row=EL('div','rowline'); row.style.cursor='pointer';
       const left=EL('div');const dot=EL('span','dot');dot.style.background=p.cor;dot.style.marginRight='8px';
       const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(p.nome));left.appendChild(nm);
