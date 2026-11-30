@@ -1528,8 +1528,8 @@ function custosFixosPanel(){
   const itens=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mesRef).sort((a,b)=>(a.id||0)-(b.id||0));
   const p=EL('div','panel'); const h=EL('div','listhead'); h.appendChild(EL('h3',null,'Custos fixos'));
   const add=EL('button','btn ghost sm','+ Item'); add.onclick=()=>addFixo(mesRef); h.appendChild(add); p.appendChild(h);
-  p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px;text-transform:capitalize',textContent:mesLbl}));
-  p.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12px;margin-top:2px',textContent:'Aluguel, luz, água... cada mês guarda seus valores. Marque o que já foi pago. Divididos 50/50 (não entram no acerto).'}));
+  p.appendChild(Object.assign(EL('div'),{innerHTML:'📅 <b style="text-transform:capitalize">'+mesLbl+'</b>',style:'background:var(--goldsoft);color:var(--gold);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;display:inline-block;margin-top:2px'}));
+  p.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12px;margin-top:6px',textContent:'Esses fixos são desse mês (muda o mês no filtro de data lá em cima). Cada mês guarda seus valores — mexer num não muda os outros. Marque o que já foi pago.'}));
   const prevMes=prevMonth(mesRef); const temPrev=(S.custosFixos||[]).some(f=>(f.mes||'').slice(0,7)===prevMes);
   if(!itens.length){
     p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:10px;font-size:13px',textContent:'Nenhum fixo nesse mês.'}));
@@ -1560,7 +1560,8 @@ function custosFixosPanel(){
   if(temPrev){ const rb=EL('button','btn ghost sm','↻ Repetir do mês passado'); rb.style.marginTop='10px'; rb.onclick=()=>repetirFixos(prevMes,mesRef); p.appendChild(rb); }
   return p;
 }
-function addFixo(mesRef){ const m=EL('div','modal');m.appendChild(EL('h3',null,'Novo custo fixo'));
+function addFixo(mesRef){ const mesLbl=new Date(mesRef+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}); const m=EL('div','modal');m.appendChild(EL('h3',null,'Novo custo fixo'));
+  m.appendChild(Object.assign(EL('div'),{innerHTML:'📅 Entra em <b style="text-transform:capitalize">'+mesLbl+'</b>',style:'background:var(--goldsoft);color:var(--gold);border-radius:10px;padding:9px 12px;font-size:13px;font-weight:600;margin-bottom:10px'}));
   const d=inp('text','','Ex: Aluguel, Luz, Internet'); const v=inp('number',0);
   m.appendChild(field('O que é',d)); m.appendChild(field('Valor (R$)',v));
   const act=EL('div','mactions');const c=EL('button','btn ghost','Cancelar');c.onclick=()=>ov.remove();
