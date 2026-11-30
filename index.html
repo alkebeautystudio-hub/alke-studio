@@ -698,7 +698,7 @@ const SVG_FILTRO='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" st
 function funilFiltroAtivo(){ const f=S.funilFiltros||{}; return !!((f.profissionais&&f.profissionais.length)||(f.servicos&&f.servicos.length)||(f.origens&&f.origens.length)); }
 function leadPassaFiltro(l){ const f=S.funilFiltros||{}; const P=f.profissionais||[],Sv=f.servicos||[],O=f.origens||[];
   if(!P.length && !Sv.length && !O.length) return true;
-  if(O.length && !O.includes(l.origem||'')) return false;
+  if(O.length && !O.includes(l.origem||'Sem fonte')) return false;
   if(P.length||Sv.length){ const servs=servicosDoLead(l.id);
     if(P.length && !servs.some(a=>P.includes(a.profissional_id))) return false;
     if(Sv.length && !servs.some(a=>Sv.includes(a.servico_id))) return false;
@@ -720,6 +720,7 @@ function openFunilFiltros(){
   const proOpts=S.pros.filter(p=>p.presta_servico!==false).map(p=>[p.id,p.nome]);
   const servOpts=S.servicos.slice().sort((a,b)=>(a.nome||'').localeCompare(b.nome||'')).map(s=>[s.id,s.nome]);
   const origens=[...new Set(S.leads.map(l=>l.origem).filter(Boolean))].sort();
+  if(S.leads.some(l=>!l.origem) && !origens.includes('Sem fonte')) origens.push('Sem fonte');
   m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin-top:14px',textContent:'Profissionais'}));
   const cP=chipMulti(proOpts,f.profissionais); m.appendChild(cP.el);
   m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin-top:15px',textContent:'Serviços'}));
@@ -758,9 +759,10 @@ function canaisPanel(){
   const max=Math.max.apply(null,arr.map(x=>x.leads)); const totL=arr.reduce((s,x)=>s+x.leads,0); const totR=arr.reduce((s,x)=>s+x.realizou,0);
   arr.forEach(x=>{
     const conv=x.leads?Math.round(x.realizou/x.leads*100):0;
-    const row=EL('div');row.style.cssText='margin-top:13px';
+    const row=EL('div');row.style.cssText='margin-top:13px;cursor:pointer';
+    row.onclick=()=>openLeadsDoCanal(x.o);
     const top=EL('div');top.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px';
-    top.appendChild(Object.assign(EL('span'),{textContent:x.o,style:'font-weight:600;font-size:13.5px'}));
+    top.appendChild(Object.assign(EL('span'),{textContent:(x.o==='Sem fonte'?'⚠️ ':'')+x.o+' ›',style:'font-weight:600;font-size:13.5px'}));
     top.appendChild(Object.assign(EL('span','muted'),{innerHTML:'<b style="color:var(--ink)">'+x.leads+'</b> leads · '+x.agendou+' agend. · '+x.realizou+' atend. · <b style="color:var(--gold)">'+conv+'%</b>',style:'font-size:11.5px'}));
     row.appendChild(top);
     const bar=EL('div');bar.style.cssText='height:9px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden';
@@ -775,6 +777,27 @@ function canaisPanel(){
 }
 function openCanais(){ const m=EL('div','modal big');m.style.cssText='max-width:480px;width:100%;max-height:82vh;overflow:auto';
   m.appendChild(canaisPanel());
+  const act=EL('div','mactions');const cl=EL('button','btn','Fechar');cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
+  const ov=overlay(m);
+}
+// lista os leads de um canal (pra achar e editar — ex: os "Sem fonte")
+function openLeadsDoCanal(origem){
+  const match = origem==='Sem fonte' ? (l=>!l.origem||l.origem==='Sem fonte') : (l=>l.origem===origem);
+  const leads=(S.leads||[]).filter(match).sort((a,b)=>new Date(b.criado_em||0)-new Date(a.criado_em||0));
+  const m=EL('div','modal big');m.style.cssText='max-width:460px;width:100%;max-height:82vh;overflow:auto';
+  m.appendChild(EL('h3',null,origem));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:leads.length+' lead(s). Toque num pra abrir e definir a origem.'}));
+  if(!leads.length) m.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:10px',textContent:'Nenhum.'}));
+  leads.forEach(l=>{ const row=EL('div','rowline');row.style.cursor='pointer';
+    const left=EL('div');left.style.minWidth='0';
+    left.appendChild(Object.assign(EL('div'),{textContent:l.nome||telLabel(l.telefone)||'—',style:'font-weight:600;font-size:13.5px'}));
+    const et=(ETAPAS.find(e=>e.k===(l.etapa||'lead'))||{}).l||'';
+    left.appendChild(Object.assign(EL('div','muted'),{textContent:[l.telefone?telLabel(l.telefone):'',et].filter(Boolean).join(' · '),style:'font-size:12px'}));
+    row.appendChild(left);
+    row.appendChild(Object.assign(EL('span','kchev'),{textContent:'›',style:'color:var(--muted)'}));
+    row.onclick=()=>{ ov.remove(); openLead(l.id); };
+    m.appendChild(row);
+  });
   const act=EL('div','mactions');const cl=EL('button','btn','Fechar');cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
   const ov=overlay(m);
 }
