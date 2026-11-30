@@ -1760,7 +1760,18 @@ function viewAgenda(){
   }
   const pros=S.pros.filter(p=>p.presta_servico!==false);
   if(!pros.length){w.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:14px',textContent:'Cadastre profissionais na aba Equipe primeiro.'}));return w;}
-  w.appendChild(mes?agMonth(pros):(sem?agWeek(pros):agDay(pros)));
+  // filtro de profissional: "Todas" (padrão) ou só uma. Só muda a visualização — continua dando pra agendar pra qualquer uma.
+  if(S.agPro && !pros.some(p=>p.id===S.agPro)) S.agPro=null;
+  if(pros.length>1){
+    const chipw=EL('div','row');chipw.style.cssText='gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center';
+    chipw.appendChild(Object.assign(EL('span','muted'),{style:'font-size:12px;margin-right:2px',textContent:'Ver:'}));
+    const mk=(label,val)=>{const b=EL('button','qk'+(S.agPro===val?' on':''),label);b.onclick=()=>{S.agPro=val;render()};return b;};
+    chipw.appendChild(mk('Todas',null));
+    pros.forEach(p=>{ const b=mk(p.nome,p.id); const d=EL('span','dot');d.style.cssText='background:'+(p.cor||'#A8823A')+';width:8px;height:8px;margin-right:5px;display:inline-block;border-radius:50%';b.prepend(d); chipw.appendChild(b); });
+    w.appendChild(chipw);
+  }
+  const prosView = S.agPro ? pros.filter(p=>p.id===S.agPro) : pros;
+  w.appendChild(mes?agMonth(prosView):(sem?agWeek(prosView):agDay(prosView)));
   w.appendChild(Object.assign(EL('p','hint'),{style:'margin-top:8px',textContent: mes?'Toque num dia pra ver os horários dele aqui embaixo.':'Toque num horário vazio pra agendar. O sistema avisa se cair em cima de outra cliente.'}));
   return w;
 }
@@ -1908,7 +1919,7 @@ function agDay(pros){
 }
 function agWeek(pros){
   const start=mondayOf(S.agDay); const today=hojeBR();
-  const weekAgs=S.agendamentos.filter(a=>{ if(!a.inicio||a.status==='cancelado')return false; const d=a.inicio.slice(0,10); return d>=start && d<=addDays(start,6); });
+  const weekAgs=S.agendamentos.filter(a=>{ if(!a.inicio||a.status==='cancelado')return false; if(S.agPro&&a.profissional_id!==S.agPro)return false; const d=a.inicio.slice(0,10); return d>=start && d<=addDays(start,6); });
   const {lo,hi,hpx,frameH}=agMetrics(weekAgs);
   const wrap=EL('div','agwrap'); wrap.style.height=frameH+'px'; wrap.appendChild(agGridTime(lo,hi,hpx));
   const larg=Math.max(132, pros.length*58);
@@ -1923,7 +1934,7 @@ function agWeek(pros){
     const body=EL('div','agbody'); body.style.height=((hi-lo)*hpx)+'px'; if(day===today)body.style.background='color-mix(in srgb,var(--gold) 6%,transparent)'; else if(fechado)body.style.background='repeating-linear-gradient(45deg,transparent 0 11px,color-mix(in srgb,var(--muted) 6%,transparent) 11px 22px)';
     for(let h=lo;h<hi;h++){const hr=EL('div','aghour');hr.style.height=hpx+'px';body.appendChild(hr);}
     body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top)/hpx)*60/15)*15);S.agDay=day;openAgendamento(null,{hora:String(lo+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
-    layoutCol(S.agendamentos.filter(a=>a.inicio&&a.inicio.slice(0,10)===day&&a.status!=='cancelado')).forEach(a=>{const blk=agBlock(a,true,lo,hpx);blk.onclick=ev=>{ev.stopPropagation();S.agDay=day;a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
+    layoutCol(S.agendamentos.filter(a=>a.inicio&&a.inicio.slice(0,10)===day&&a.status!=='cancelado'&&(!S.agPro||a.profissional_id===S.agPro))).forEach(a=>{const blk=agBlock(a,true,lo,hpx);blk.onclick=ev=>{ev.stopPropagation();S.agDay=day;a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
     col.appendChild(body); wrap.appendChild(col);
   }
   return wrap;
@@ -1935,7 +1946,7 @@ function agMonth(pros){
   const todayISO=hojeBR();
   const first=new Date(yy,mm,1).getDay(); const days=new Date(yy,mm+1,0).getDate();
   const monthAgs={}; // iso -> [ags]
-  S.agendamentos.forEach(a=>{ if(!a.inicio||a.status==='cancelado'||a.bloqueio)return; const iso=a.inicio.slice(0,10); const d=new Date(iso+'T00:00:00'); if(d.getFullYear()===yy&&d.getMonth()===mm){ (monthAgs[iso]=monthAgs[iso]||[]).push(a); } });
+  S.agendamentos.forEach(a=>{ if(!a.inicio||a.status==='cancelado'||a.bloqueio)return; if(S.agPro&&a.profissional_id!==S.agPro)return; const iso=a.inicio.slice(0,10); const d=new Date(iso+'T00:00:00'); if(d.getFullYear()===yy&&d.getMonth()===mm){ (monthAgs[iso]=monthAgs[iso]||[]).push(a); } });
   const box=EL('div'); box.style.cssText='margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px';
   const dow=EL('div','mdow'); ['D','S','T','Q','Q','S','S'].forEach(d=>dow.appendChild(Object.assign(EL('div'),{textContent:d}))); box.appendChild(dow);
   const grid=EL('div','mgrid'); box.appendChild(grid);
