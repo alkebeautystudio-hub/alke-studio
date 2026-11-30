@@ -2793,90 +2793,86 @@ function openCliente(c){
 
 function viewEquipe(){
   const w=EL('div'); w.appendChild(pageHead('Equipe'));
-  w.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:4px;font-size:13.5px',textContent:'Cada profissional: nome, cor na agenda, papel, e-mail de acesso e aniversário. Crie o login e reset de senha aqui mesmo.'}));
+  w.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:2px;font-size:13.5px',textContent:S.pros.length+' pessoa'+(S.pros.length===1?'':'s')+' no time. Toque em "Editar" pra mudar nome, cor, papel, acesso e permissões.'}));
+  const list=EL('div','klist');list.style.marginTop='14px';
   S.pros.forEach(p=>{
-    const pan=EL('div','panel'); pan.style.marginTop='14px';
-    // cabeçalho: avatar colorido + nome + papel
-    const ini=(x)=>{const s=(x||'').trim();return s?s[0].toUpperCase():'?';};
-    const r1=EL('div');r1.style.cssText='display:flex;align-items:center;gap:12px';
-    const ava=EL('div');ava.style.cssText='width:46px;height:46px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px;box-shadow:0 2px 6px rgba(40,28,20,.18);background:'+(p.cor||'#A8823A');ava.textContent=ini(p.nome);
-    const nm=document.createElement('input');nm.value=p.nome||'';nm.placeholder='Nome da profissional';nm.style.cssText='flex:1 1 auto;min-width:0;font-weight:700;font-size:15px;padding:9px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink)';
-    nm.onchange=()=>{p.nome=nm.value;sb.from('profissionais').update({nome:nm.value}).eq('id',p.id);ava.textContent=ini(nm.value);};
-    const papel=sel([['socia','Sócia'],['prof','Profissional'],['admin','Admin']], p.admin?'admin':(p.socia?'socia':'prof'));
-    papel.style.cssText='flex:0 0 auto;padding:9px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);font-weight:600';
-    papel.onchange=()=>sb.from('profissionais').update({admin:papel.value==='admin',socia:papel.value==='socia'}).eq('id',p.id).then(()=>loadAll());
-    r1.appendChild(ava);r1.appendChild(nm);r1.appendChild(papel);pan.appendChild(r1);
-    // grade de dados: cor · nascimento (o e-mail fica na seção Acesso)
-    const grid=EL('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:11px;margin-top:13px';
-    const cor=document.createElement('input');cor.type='color';cor.value=p.cor||'#A8823A';cor.style.cssText='width:100%;height:42px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:3px;cursor:pointer';
-    cor.onchange=()=>{p.cor=cor.value;sb.from('profissionais').update({cor:cor.value}).eq('id',p.id);ava.style.background=cor.value;};
-    grid.appendChild(field('Cor na agenda',cor));
-    const nasc=brDateField(p.nascimento,(iso)=>{p.nascimento=iso;sb.from('profissionais').update({nascimento:iso}).eq('id',p.id);});
-    grid.appendChild(field('Data de nascimento',nasc));
-    pan.appendChild(grid);
-    // só pra PROFISSIONAL (não-sócia, não-admin): % do studio + permissões
-    if(!p.admin && !p.socia){
-      const pctWrap=EL('div'); pctWrap.style.cssText='margin-top:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap';
-      pctWrap.appendChild(Object.assign(EL('span','muted'),{style:'font-size:13px',textContent:'% que fica pro studio:'}));
-      const pct=inp('number', p.percentual!=null?p.percentual:30); pct.style.cssText='max-width:80px;padding:9px 10px;border:1px solid var(--line2);border-radius:9px;background:var(--bg);color:var(--ink)';
-      pct.onchange=()=>{p.percentual=Number(pct.value)||0;sb.from('profissionais').update({percentual:p.percentual}).eq('id',p.id)};
-      pctWrap.appendChild(pct);
-      pctWrap.appendChild(Object.assign(EL('span','muted'),{style:'font-size:11.5px',textContent:'ela vê o valor já limpo, sem a %'}));
-      pan.appendChild(pctWrap);
-      const permWrap=EL('div'); permWrap.style.cssText='margin-top:11px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center';
-      permWrap.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;width:100%;margin-bottom:-2px',textContent:'Pode acessar:'}));
-      const mkPerm=(key,label,def)=>{
-        const lab=EL('label'); lab.style.cssText='display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer';
-        const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:16px;height:16px;accent-color:var(--gold)';
-        const cur=(p.permissoes&&p.permissoes[key]); cb.checked = (cur==null)?def:!!cur;
-        cb.onchange=()=>{const pm=Object.assign({},p.permissoes||{});pm[key]=cb.checked;p.permissoes=pm;sb.from('profissionais').update({permissoes:pm}).eq('id',p.id)};
-        lab.appendChild(cb); lab.appendChild(document.createTextNode(label)); return lab;
-      };
-      permWrap.appendChild(mkPerm('funil','Funil de vendas',true));
-      permWrap.appendChild(mkPerm('servicos','Serviços (ver catálogo, sem preço)',false));
-      permWrap.appendChild(mkPerm('conversas','Conversas (WhatsApp)',false));
-      pan.appendChild(permWrap);
-    }
-    // ====== ACESSO (login + e-mail) ======
-    const acc=EL('div');acc.style.cssText='margin-top:16px;padding-top:15px;border-top:1px solid var(--line)';
-    acc.appendChild(Object.assign(EL('div','eyebrow'),{textContent:'Acesso',style:'display:block;margin-bottom:9px'}));
-    if(p.user_id){
-      // COM login: e-mail some (o do login já serve pro convite). Mostra só a info.
-      const em=(p.email||'—');
-      acc.appendChild(Object.assign(EL('div'),{textContent:em,style:'font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
-      const row=EL('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px';
-      const tag=EL('span');tag.textContent='✓ Login criado · recebe o convite da agenda';tag.style.cssText='font-size:12px;font-weight:700;color:var(--win)';
-      row.appendChild(tag);
-      const accbtns=EL('div','row');accbtns.style.cssText='gap:8px;flex:0 0 auto';
-      const lo=EL('button','btn ghost sm','Deslogar');lo.onclick=async()=>{ if(!confirm('Deslogar '+(p.nome||'ela')+' de todos os aparelhos? Ela vai precisar entrar de novo com a senha.'))return; lo.textContent='Saindo…'; const {data,error}=await sb.functions.invoke('admin-users',{body:{action:'logout',profissional_id:p.id}}); const err=(data&&data.error)||(error&&error.message); lo.textContent='Deslogar'; if(err){alert('Erro: '+err);return;} alert((p.nome||'Ela')+' foi deslogada. Na próxima vez que o app dela abrir, vai pedir login.'); };
-      const rs=EL('button','btn ghost sm','Resetar senha');rs.onclick=()=>loginModal(p,'reset');
-      accbtns.appendChild(lo);accbtns.appendChild(rs);row.appendChild(accbtns);
-      acc.appendChild(row);
-    } else {
-      // SEM login: campo de e-mail aparece (ela recebe convite da agenda mesmo sem ter login)
-      const em=document.createElement('input');em.type='email';em.value=p.email||'';em.placeholder='email@gmail.com';
-      em.onchange=()=>{p.email=em.value.trim()||null;sb.from('profissionais').update({email:p.email}).eq('id',p.id);};
-      acc.appendChild(field('E-mail (recebe o convite da agenda)',em));
-      const row=EL('div');row.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:4px';
-      row.appendChild(Object.assign(EL('div','muted'),{textContent:'Sem login — só recebe convites no e-mail acima. Crie o login se ela for acessar o app.',style:'font-size:12px;flex:1 1 180px;min-width:0'}));
-      const cl=EL('button','btn sm','Criar login');cl.style.flex='0 0 auto';cl.onclick=()=>loginModal(p,'create');row.appendChild(cl);
-      acc.appendChild(row);
-    }
-    pan.appendChild(acc);
-    // excluir — discreto, no rodapé do card
-    if(!p.admin){const delRow=EL('div');delRow.style.cssText='margin-top:12px;text-align:right';
-      const del=EL('button','btn ghost sm','Excluir profissional');del.style.color='var(--alert)';
-      del.onclick=async()=>{if(!confirm('Excluir '+(p.nome||'profissional')+'? Os atendimentos já feitos continuam no histórico.'))return;const {error}=await sb.from('profissionais').delete().eq('id',p.id);if(error){alert('Não consegui excluir agora — ela deve ter serviços ou agendamentos ligados. Apague-os antes, ou me chame.');return;}await loadAll();render()};
-      delRow.appendChild(del);pan.appendChild(delRow);}
-    w.appendChild(pan);
+    const row=EL('div','krow');row.onclick=()=>openEditarProfissional(p);
+    const av=EL('div','kav');av.style.background=p.cor||'#A8823A';av.style.color='#fff';av.textContent=((p.nome||'').trim()[0]||'?').toUpperCase();
+    row.appendChild(av);
+    const mid=EL('div','kmid');
+    const papelTxt=p.admin?'Admin':(p.socia?'Sócia':'Profissional');
+    mid.appendChild(Object.assign(EL('div','kname'),{textContent:p.nome||'Sem nome'}));
+    const sub=[papelTxt, p.user_id?'login criado':(p.email?'só e-mail':'sem acesso')]; if(!p.admin&&!p.socia&&p.percentual!=null)sub.push(p.percentual+'% studio');
+    mid.appendChild(Object.assign(EL('div','ksub'),{textContent:sub.join(' · ')}));
+    row.appendChild(mid);
+    const chev=EL('span','kchev');chev.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';row.appendChild(chev);
+    list.appendChild(row);
   });
-  // botão de adicionar — tile tracejado, estilo cartão
-  const add=EL('button','btn ghost');add.textContent='+ Adicionar profissional';
-  add.style.cssText='margin-top:16px;width:100%;border-style:dashed;border-color:var(--line2);background:transparent;color:var(--gold);font-weight:700;padding:16px;border-radius:var(--r3)';
-  add.onclick=async()=>{await sb.from('profissionais').insert({nome:'Nova profissional',ordem:S.pros.length});await loadAll();render()};
+  w.appendChild(list);
+  const add=EL('button','btn','+ Adicionar profissional');add.style.cssText='margin-top:16px;width:100%';
+  add.onclick=async()=>{ const {data:ins}=await sb.from('profissionais').insert({nome:'Nova profissional',ordem:S.pros.length}).select().single(); await loadAll(); render(); const np=ins&&S.pros.find(x=>x.id===ins.id); if(np)openEditarProfissional(np); };
   w.appendChild(add);
-  w.appendChild(Object.assign(EL('div'),{style:'height:40px'})); // respiro pra barra de baixo não cortar
+  w.appendChild(Object.assign(EL('div'),{style:'height:40px'}));
   return w;
+}
+// edição da profissional num modal com SALVAR (só grava quando confirma — nada de reverter sozinho)
+function openEditarProfissional(p){
+  const m=EL('div','modal'); m.appendChild(EL('h3',null,'Editar profissional'));
+  const nm=inp('text',p.nome||'','Nome da profissional');
+  m.appendChild(field('Nome',nm));
+  const papel=sel([['socia','Sócia'],['prof','Profissional'],['admin','Admin']], p.admin?'admin':(p.socia?'socia':'prof'));
+  const cor=document.createElement('input');cor.type='color';cor.value=p.cor||'#A8823A';cor.style.cssText='width:100%;height:46px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:3px;cursor:pointer';
+  const two=EL('div','two');two.appendChild(field('Papel',papel));two.appendChild(field('Cor na agenda',cor));m.appendChild(two);
+  let nascISO=p.nascimento||null; const nasc=brDateField(p.nascimento,(iso)=>{nascISO=iso;});
+  m.appendChild(field('Data de nascimento',nasc));
+  // % + permissões: só quando é Profissional
+  const extra=EL('div');
+  const pctInp=inp('number',p.percentual!=null?p.percentual:30);
+  const permState=Object.assign({funil:true,servicos:false,conversas:false}, p.permissoes||{});
+  const buildExtra=()=>{ extra.innerHTML=''; if(papel.value!=='prof')return;
+    extra.appendChild(field('% que fica pro studio (ela vê o valor já limpo)',pctInp));
+    const pw=EL('div');pw.style.cssText='margin-top:4px';pw.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:3px',textContent:'Pode acessar:'}));
+    [['funil','Funil de vendas'],['servicos','Serviços (ver catálogo, sem preço)'],['conversas','Conversas (WhatsApp)']].forEach(([k,l])=>{
+      const lab=EL('label');lab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:6px 0';
+      const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:17px;height:17px;accent-color:var(--gold)';cb.checked=!!permState[k];
+      cb.onchange=()=>{permState[k]=cb.checked;};lab.appendChild(cb);lab.appendChild(document.createTextNode(l));pw.appendChild(lab);
+    });
+    extra.appendChild(pw);
+  };
+  papel.onchange=buildExtra; buildExtra(); m.appendChild(extra);
+  // ===== ACESSO (login) =====
+  const acc=EL('div');acc.style.cssText='margin-top:16px;padding-top:14px;border-top:1px solid var(--line)';
+  acc.appendChild(Object.assign(EL('div','eyebrow'),{textContent:'Acesso',style:'display:block;margin-bottom:9px'}));
+  const emInp=document.createElement('input');emInp.type='email';emInp.value=p.email||'';emInp.placeholder='email@gmail.com';
+  acc.appendChild(field('E-mail (recebe o convite da agenda)',emInp));
+  if(p.user_id){
+    const tag=EL('div');tag.textContent='✓ Login criado · recebe o convite da agenda';tag.style.cssText='font-size:12px;font-weight:700;color:var(--win);margin-top:6px';acc.appendChild(tag);
+    const row=EL('div','row');row.style.cssText='gap:8px;margin-top:8px;flex-wrap:wrap';
+    const lo=EL('button','btn ghost sm','Deslogar');lo.onclick=async()=>{ if(!confirm('Deslogar '+(p.nome||'ela')+' de todos os aparelhos? Ela vai precisar entrar de novo com a senha.'))return; lo.textContent='Saindo…'; const {data,error}=await sb.functions.invoke('admin-users',{body:{action:'logout',profissional_id:p.id}}); const err=(data&&data.error)||(error&&error.message); lo.textContent='Deslogar'; if(err){alert('Erro: '+err);return;} alert((p.nome||'Ela')+' foi deslogada.'); };
+    const rs=EL('button','btn ghost sm','Resetar senha');rs.onclick=()=>loginModal(p,'reset');
+    row.appendChild(lo);row.appendChild(rs);acc.appendChild(row);
+  } else {
+    const row=EL('div','row');row.style.cssText='gap:10px;margin-top:8px;flex-wrap:wrap;align-items:center';
+    row.appendChild(Object.assign(EL('div','muted'),{textContent:'Sem login — só recebe convites no e-mail. Crie o login se ela for acessar o app.',style:'font-size:12px;flex:1 1 170px;min-width:0'}));
+    const cl=EL('button','btn sm','Criar login');cl.style.flex='0 0 auto';cl.onclick=async()=>{ p.email=emInp.value.trim()||null; try{await sb.from('profissionais').update({email:p.email}).eq('id',p.id);}catch(_){}; loginModal(p,'create'); };
+    row.appendChild(cl);acc.appendChild(row);
+  }
+  m.appendChild(acc);
+  // ===== ações: excluir (esquerda) + cancelar/salvar =====
+  const act=EL('div','mactions');
+  if(!p.admin){ const del=EL('button','btn ghost sm','Excluir');del.style.cssText='margin-right:auto;color:var(--alert)';
+    del.onclick=async()=>{ if(!confirm('Excluir '+(p.nome||'profissional')+'? Os atendimentos já feitos continuam no histórico.'))return; const {error}=await sb.from('profissionais').delete().eq('id',p.id); if(error){alert('Não consegui excluir — ela deve ter serviços ou agendamentos ligados. Apague-os antes.');return;} ov.remove(); await loadAll(); render(); };
+    act.appendChild(del); }
+  const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
+  const save=EL('button','btn','Salvar');
+  save.onclick=async()=>{ save.textContent='Salvando…';
+    const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',nascimento:nascISO,email:emInp.value.trim()||null};
+    if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.permissoes=permState; }
+    try{ await sb.from('profissionais').update(upd).eq('id',p.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
+    ov.remove(); await loadAll(); render();
+  };
+  act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
+  const ov=overlay(m);
 }
 function loginModal(p,mode){
   const m=EL('div','modal'); m.appendChild(EL('h3',null,(mode==='create'?'Criar login — ':'Resetar senha — ')+p.nome));
