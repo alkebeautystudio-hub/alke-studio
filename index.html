@@ -743,6 +743,41 @@ function leadAlert(l){
   if(l.etapa==='conversa' && !l.proxima_acao_em) return {cls:'wn',txt:'responder'};
   return null;
 }
+// painel: quantos leads de cada canal + quantos viraram atendimento (eficiência)
+function canaisPanel(){
+  const p=EL('div','panel'); p.appendChild(EL('h3',null,'Leads por canal'));
+  p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'De onde vêm seus leads e quantos viraram atendimento. (%) = leads que realizaram.'}));
+  const byO={};
+  (S.leads||[]).forEach(l=>{ const o=l.origem||'Sem fonte'; if(!byO[o])byO[o]={leads:0,agendou:0,realizou:0};
+    byO[o].leads++; const ags=servicosDoLead(l.id);
+    if(ags.length) byO[o].agendou++;
+    if(ags.some(a=>a.status==='realizado')) byO[o].realizou++;
+  });
+  const arr=Object.entries(byO).map(([o,v])=>Object.assign({o},v)).sort((a,b)=>b.leads-a.leads);
+  if(!arr.length){ p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:10px',textContent:'Nenhum lead cadastrado ainda.'})); return p; }
+  const max=Math.max.apply(null,arr.map(x=>x.leads)); const totL=arr.reduce((s,x)=>s+x.leads,0); const totR=arr.reduce((s,x)=>s+x.realizou,0);
+  arr.forEach(x=>{
+    const conv=x.leads?Math.round(x.realizou/x.leads*100):0;
+    const row=EL('div');row.style.cssText='margin-top:13px';
+    const top=EL('div');top.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:8px';
+    top.appendChild(Object.assign(EL('span'),{textContent:x.o,style:'font-weight:600;font-size:13.5px'}));
+    top.appendChild(Object.assign(EL('span','muted'),{innerHTML:'<b style="color:var(--ink)">'+x.leads+'</b> leads · '+x.agendou+' agend. · '+x.realizou+' atend. · <b style="color:var(--gold)">'+conv+'%</b>',style:'font-size:11.5px'}));
+    row.appendChild(top);
+    const bar=EL('div');bar.style.cssText='height:9px;border-radius:5px;background:var(--line);margin-top:6px;overflow:hidden';
+    const fill=EL('div');fill.style.cssText='height:100%;width:'+Math.max(4,x.leads/max*100)+'%;background:linear-gradient(90deg,var(--gold),#C9A961);border-radius:5px';
+    bar.appendChild(fill);row.appendChild(bar);
+    p.appendChild(row);
+  });
+  const tot=EL('div');tot.style.cssText='display:flex;justify-content:space-between;margin-top:15px;padding-top:10px;border-top:1px solid var(--line2);font-weight:700;font-size:13px';
+  tot.innerHTML='<span>Total</span><span>'+totL+' leads · '+totR+' atend. · '+(totL?Math.round(totR/totL*100):0)+'%</span>';
+  p.appendChild(tot);
+  return p;
+}
+function openCanais(){ const m=EL('div','modal big');m.style.cssText='max-width:480px;width:100%;max-height:82vh;overflow:auto';
+  m.appendChild(canaisPanel());
+  const act=EL('div','mactions');const cl=EL('button','btn','Fechar');cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
+  const ov=overlay(m);
+}
 function viewFunil(){
   const w=EL('div');
   const t=pageHead('Funil'); const add=EL('button','btn','+ Novo lead'); add.style.marginLeft='auto';
@@ -776,6 +811,7 @@ function viewFunil(){
   const fbtn=EL('button','btn ghost sm');fbtn.innerHTML=SVG_FILTRO+'Filtros'+(ativo?' ativos':'');
   if(ativo){fbtn.style.borderColor='var(--gold)';fbtn.style.color='var(--gold)';}
   fbtn.onclick=openFunilFiltros; filtRow.appendChild(fbtn);
+  const cbtn=EL('button','btn ghost sm','📊 Por canal');cbtn.onclick=openCanais;filtRow.appendChild(cbtn);
   if(ativo){ const lp=EL('button','btn ghost sm','Limpar filtro');lp.onclick=()=>{S.funilFiltros={};render();};filtRow.appendChild(lp); }
   w.appendChild(filtRow);
   // alertas no topo — SÓ aparecem quando têm gente
