@@ -2368,7 +2368,7 @@ async function threadView(telefone, opts){
   const wrap=EL('div'); wrap.style.cssText='display:flex;flex-direction:column;height:100%;min-height:0';
   const head=EL('div','wahead');
   if(opts.onBack){const bk=ibtn(ICON.back,'iconbtn'+(opts.alwaysBack?'':' waback'));bk.onclick=opts.onBack;head.appendChild(bk);}
-  head.appendChild(avatarEl(c,40,true,true));
+  const _hav=avatarEl(c,40,true,true); _hav.style.cursor='pointer'; _hav.title='Ver foto do perfil'; _hav.onclick=(e)=>{ e.stopPropagation(); verFotoPerfil(); }; head.appendChild(_hav);
   const hi=EL('div');hi.style.minWidth='0';
   hi.appendChild(Object.assign(EL('div'),{textContent:nomeDaConversa(c),style:'font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
   const _atl=atendendoLabel(c);
@@ -2376,9 +2376,8 @@ async function threadView(telefone, opts){
   else hi.appendChild(Object.assign(EL('div','muted'),{textContent:telLabel(tel),style:'font-size:12px'}));
   head.appendChild(hi);
   const lead=S.leads.find(x=>x.telefone&&x.telefone.replace(/\D/g,'')===tel);
-  // toque no nome/avatar abre o menu da conversa (estilo WhatsApp)
+  // toque no nome abre o menu da conversa (estilo WhatsApp); toque na foto abre a foto do perfil
   hi.style.cursor='pointer'; hi.onclick=()=>openConversaMenu();
-  try{ const av=head.querySelector('.av,.avatar,img'); if(av){av.style.cursor='pointer';av.onclick=()=>openConversaMenu();} }catch(_){}
   const sp=EL('div');sp.style.marginLeft='auto';head.appendChild(sp);
   if(lead){const vb=EL('button','btn ghost sm','Ver card');vb.onclick=()=>{ if(opts.closeOverlay)opts.closeOverlay(); openLead(lead.id); };head.appendChild(vb);}
   const menuBtn=ibtn('<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>','iconbtn');menuBtn.title='Opções da conversa';menuBtn.onclick=()=>openConversaMenu();head.appendChild(menuBtn);
@@ -2422,6 +2421,15 @@ async function threadView(telefone, opts){
   wrap._toBottom=()=>{requestAnimationFrame(()=>{body.scrollTop=body.scrollHeight;});};
   // ===== menu da conversa (estilo WhatsApp: toque no nome) =====
   async function markUnread(){ try{ await fzapCall('markunread',{phone:tel}); }catch(_){} const cc=(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===tel); if(cc)cc.nao_lidas=1; if(opts.onSent)opts.onSent(); if(opts.onBack)opts.onBack(); }
+  function verFotoPerfil(){
+    if(c.avatar_url){ openImgModal(c.avatar_url); return; }
+    // sem foto guardada: abre tela escura, dispara a busca e mostra se chegar
+    const m=EL('div');m.style.cssText='position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;animation:ovin .15s ease';
+    const big=avatarEl(c,130,true,true);big.style.flex='0 0 auto';m.appendChild(big);
+    m.appendChild(Object.assign(EL('div'),{textContent:nomeDaConversa(c),style:'color:#fff;font-weight:700;font-size:17px'}));
+    m.appendChild(Object.assign(EL('div'),{textContent:'Sem foto de perfil no WhatsApp (ou ainda carregando).',style:'color:#fff;font-size:13.5px;text-align:center;max-width:280px;opacity:.8'}));
+    m.onclick=()=>m.remove();document.body.appendChild(m);
+  }
   function toggleBusca(on){
     if(!on){ if(_buscaBar){_buscaBar.remove();_buscaBar=null;} _busca=''; loadMsgs(); return; }
     if(_buscaBar){ const i=_buscaBar.querySelector('input'); if(i)i.focus(); return; }
@@ -2482,7 +2490,7 @@ async function threadView(telefone, opts){
     const body2=EL('div');body2.style.cssText='max-height:72vh;overflow-y:auto;overflow-x:hidden';
     // foto + nome + número
     const hero=EL('div');hero.style.cssText='display:flex;flex-direction:column;align-items:center;gap:7px;padding:22px 16px 18px;text-align:center';
-    const bigAv=avatarEl(c,96,true,true);bigAv.style.flex='0 0 auto';hero.appendChild(bigAv);
+    const bigAv=avatarEl(c,96,true,true);bigAv.style.cssText+=';flex:0 0 auto;cursor:pointer';bigAv.title='Ver foto do perfil';bigAv.onclick=()=>verFotoPerfil();hero.appendChild(bigAv);
     hero.appendChild(Object.assign(EL('div'),{textContent:nomeDaConversa(c),style:'font-weight:800;font-size:21px;margin-top:4px'}));
     hero.appendChild(Object.assign(EL('div','muted'),{textContent:telLabel(tel),style:'font-size:14.5px'}));
     body2.appendChild(hero);
