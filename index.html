@@ -84,7 +84,9 @@ button{font-family:inherit}
 #app{display:none;min-height:100%}
 .shell{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
 .side{background:var(--bg2);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
-.side .mark{font-family:var(--brand);font-size:24px;letter-spacing:.28em;color:var(--gold);font-weight:600;padding:6px 10px 2px .28em}
+.side .mark{display:flex;align-items:center;gap:10px;padding:6px 10px 2px}
+.side .markimg{height:42px;width:auto;flex:0 0 auto}
+.side .marktx{font-family:var(--brand);font-size:24px;letter-spacing:.28em;color:var(--gold);font-weight:600;line-height:1;padding-left:.28em}
 .side .mark small{display:block;font-family:var(--body);font-size:9px;letter-spacing:.38em;color:var(--muted);font-weight:500;padding-left:.1em}
 .navsep{height:1px;background:var(--line);margin:12px 6px}
 .nav{display:flex;align-items:center;gap:11px;padding:10px 12px;border-radius:var(--r);color:var(--ink);border:none;background:none;width:100%;text-align:left;font-weight:500;font-size:14px}
@@ -348,6 +350,7 @@ a.lk{color:var(--gold);text-decoration:none;font-size:12.5px}
   .mtop .burger{background:none;border:none;color:var(--gold);cursor:pointer;line-height:0;padding:4px;display:inline-flex}
 .burger svg{width:23px;height:23px}
   .mtop .mlogo{font-family:var(--brand);font-size:23px;letter-spacing:.3em;color:var(--gold);font-weight:600;padding-left:.3em}
+  .mtop .mlogoimg{height:30px;width:auto;flex:0 0 auto;object-fit:contain}
   .topbar h2{font-size:25px}
   .two{grid-template-columns:1fr}
   .srow{grid-template-columns:1fr 1fr;gap:6px}
@@ -374,7 +377,7 @@ a.lk{color:var(--gold);text-decoration:none;font-size:12.5px}
 <div id="app">
   <div class="shell">
     <aside class="side">
-      <div class="mark">ALKE<small>BEAUTY STUDIO</small></div>
+      <div class="mark"><img class="markimg" src="logo.png" alt=""><span class="marktx">ALKE<small>BEAUTY STUDIO</small></span></div>
       <div class="navsep"></div>
       <nav id="nav"></nav>
       <div class="who" id="who"></div>
@@ -616,6 +619,7 @@ function renderShell(){
   if(side && !side.querySelector('.sideclose')){ const x=EL('button','sideclose'); x.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>'; x.onclick=closeDrawer; side.appendChild(x); }
   const mtop=document.getElementById('mtop'); mtop.innerHTML='';
   const burger=EL('button','burger'); burger.innerHTML=ICON.more; burger.onclick=openDrawer; mtop.appendChild(burger);
+  mtop.appendChild(Object.assign(EL('img','mlogoimg'),{src:'logo.png',alt:''}));
   mtop.appendChild(Object.assign(EL('div','mlogo'),{textContent:'ALKE'}));
   const drawov=document.getElementById('drawov'); if(drawov) drawov.onclick=closeDrawer;
   const who=document.getElementById('who');
