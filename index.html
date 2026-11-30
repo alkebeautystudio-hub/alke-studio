@@ -2201,7 +2201,9 @@ async function threadView(telefone, opts){
   wrap.appendChild(head);
   const body=EL('div','wabody'); body.appendChild(Object.assign(EL('div','muted'),{textContent:'Carregando…',style:'text-align:center;padding:10px;font-size:13px'})); wrap.appendChild(body);
   const MIDIAS=['image','sticker','video','audio','ptt','document','doc'];
-  const loadMsgs=async()=>{ const {data}=await sb.from('mensagens').select('*').eq('telefone',tel).order('criado_em',{ascending:true});
+  let _firstMsgLoad=true;
+  const loadMsgs=async(toBottom)=>{ const _prevTop=body?body.scrollTop:0; const _goBottom = toBottom || _firstMsgLoad; _firstMsgLoad=false;
+    const {data}=await sb.from('mensagens').select('*').eq('telefone',tel).order('criado_em',{ascending:true});
     body.innerHTML='';
     let io=null; try{ io=new IntersectionObserver((ents)=>{ents.forEach(e=>{if(e.isIntersecting){io.unobserve(e.target);e.target._load&&e.target._load();}});},{root:body,rootMargin:'300px'}); }catch(_){}
     const _diaDivisor=(iso)=>{ const d=new Date(iso); if(isNaN(d.getTime()))return ''; const ini=(x)=>new Date(x.getFullYear(),x.getMonth(),x.getDate()); const diff=Math.round((ini(new Date())-ini(d))/864e5); if(diff===0)return 'Hoje'; if(diff===1)return 'Ontem'; if(diff>1&&diff<7){const w=d.toLocaleDateString('pt-BR',{weekday:'long'});return w.charAt(0).toUpperCase()+w.slice(1);} return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}); };
@@ -2227,7 +2229,8 @@ async function threadView(telefone, opts){
       }
     });
     if(!(data||[]).length)body.appendChild(Object.assign(EL('div','muted'),{textContent:'Sem mensagens ainda.',style:'text-align:center;padding:10px;font-size:13px;margin:auto'}));
-    requestAnimationFrame(()=>{body.scrollTop=body.scrollHeight;});
+    // só rola pro fim na abertura ou quando você mesmo envia; nos demais reloads (ex: confirmação de leitura) preserva onde você estava
+    requestAnimationFrame(()=>{ try{ body.scrollTop = _goBottom ? body.scrollHeight : _prevTop; }catch(_){} });
   };
   wrap._toBottom=()=>{requestAnimationFrame(()=>{body.scrollTop=body.scrollHeight;});};
   try{ await sb.from('conversas').update({nao_lidas:0}).eq('telefone',telefone); const cc=(S.conversas||[]).find(x=>x.telefone===telefone); if(cc)cc.nao_lidas=0; }catch(_){}
@@ -2303,7 +2306,7 @@ async function threadView(telefone, opts){
   const envMidia=async(file,kind,caption)=>{ if(!file)return; const prev=foot.style.opacity; foot.style.opacity='.5';
     try{ let data=(kind==='image')?(await prepareImage(file)):null; if(!data) data=await fileToData(file);
       const r=await fzapCall('sendmedia',{phone:tel,kind:kind,data:data,fileName:file.name||'foto.jpg',caption:caption||'',enviado_por:prov()});
-      if(r&&r.ok){ await loadMsgs(); if(opts.onSent)opts.onSent(); } else alert('Não consegui enviar o arquivo. Verifique a conexão do WhatsApp.'); }
+      if(r&&r.ok){ await loadMsgs(true); if(opts.onSent)opts.onSent(); } else alert('Não consegui enviar o arquivo. Verifique a conexão do WhatsApp.'); }
     catch(e){ alert('Erro ao preparar o arquivo.'); } finally{ foot.style.opacity=prev; } };
   // inputs ocultos
   const inImg=document.createElement('input');inImg.type='file';inImg.accept='image/*';inImg.hidden=true;inImg.onchange=()=>{envMidia(inImg.files[0],'image');inImg.value='';};
@@ -2355,7 +2358,7 @@ async function threadView(telefone, opts){
   const send=ibtn(ICON.send,'iconbtn primary');send.style.display='none';
   const toggleSend=()=>{ const has=ta.value.trim().length>0; send.style.display=has?'':'none'; micBtn.style.display=has?'none':''; };
   let sending=false;
-  const doSend=async()=>{ const txt=ta.value.trim(); if(!txt||sending)return; sending=true;send.disabled=true; const extra={phone:tel,body:txt,enviado_por:prov()}; if(replyTo&&replyTo.wa_id)extra.stanzaId=replyTo.wa_id; const r=await fzapCall('send',extra); sending=false;send.disabled=false; if(r&&r.ok){ta.value='';replyTo=null;renderReplyBar();toggleSend();await loadMsgs(); if(opts.onSent)opts.onSent();} else {alert('Não consegui enviar. O WhatsApp pode estar desconectado — conecte na aba Conversas.');} };
+  const doSend=async()=>{ const txt=ta.value.trim(); if(!txt||sending)return; sending=true;send.disabled=true; const extra={phone:tel,body:txt,enviado_por:prov()}; if(replyTo&&replyTo.wa_id)extra.stanzaId=replyTo.wa_id; const r=await fzapCall('send',extra); sending=false;send.disabled=false; if(r&&r.ok){ta.value='';replyTo=null;renderReplyBar();toggleSend();await loadMsgs(true); if(opts.onSent)opts.onSent();} else {alert('Não consegui enviar. O WhatsApp pode estar desconectado — conecte na aba Conversas.');} };
   // Enter NÃO envia — vai pra linha de baixo. Só o botão envia.
   send.onclick=doSend; ta.oninput=toggleSend;
   foot.style.position='relative';foot.style.flexDirection='column';foot.style.alignItems='stretch';
