@@ -1346,7 +1346,11 @@ function viewPainel(){
         g.appendChild(tile('Custo material',fmt(r.custo),'neg'));
       } else {
         g.appendChild(tile('Custo material',fmt(r.custo),'neg'));
-        g.appendChild(tile('Lucro (fat − custo)',fmt(r.fat-r.custo),'pos'));
+        const lucroServ=r.fat-r.custo;
+        g.appendChild(tile('Lucro dos serviços dela',fmt(lucroServ),'pos'));
+        const metEst=caixa().lucro/2; // metade do lucro do estúdio (das profissionais)
+        g.appendChild(tile('Parte do estúdio (½)',fmt(metEst),metEst>=0?'pos':'neg'));
+        g.appendChild(tile('Total pra ela',fmt(lucroServ+metEst),(lucroServ+metEst)>=0?'pos':'neg'));
       }
       const tx=taxas(S.dashPro);
       g.appendChild(tile('Agendados',String(tx.ag)));
