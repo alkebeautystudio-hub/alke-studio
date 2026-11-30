@@ -1426,10 +1426,15 @@ function viewPainel(){
     w.appendChild(historicoCard(S.me.id,{bruto:true}));
   } else {
     const net=r.fat*(1-pctPro(S.me)/100);
+    const sal=(Number(S.me.salario_fixo)||0)*Math.max(1,mesesNoRange().size);
+    const elaPagaMat=!S.me.material_studio; const matDela=elaPagaMat?r.custo:0;
     g.appendChild(tile('Seu faturamento',fmt(net)));
     g.appendChild(tile('Clientes atendidas',String(r.clientes)));
     g.appendChild(tile('Realizados',String(r.n)));
     g.appendChild(tile('Ticket médio',fmt(r.clientes?net/r.clientes:0)));
+    if(sal>0) g.appendChild(tile('Salário fixo',fmt(sal),'pos'));
+    g.appendChild(tile(elaPagaMat?'Material (você paga)':'Material (Studio paga)',fmt(r.custo),'neg'));
+    g.appendChild(tile('Fica pra você',fmt(net+sal-matDela),'pos'));
     const tx=taxas(S.me.id);
     g.appendChild(tile('Agendados',String(tx.ag)));
     g.appendChild(tile('Comparecimento',tx.base?tx.comp+'%':'—','pos'));
