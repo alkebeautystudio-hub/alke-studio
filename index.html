@@ -269,6 +269,7 @@ body.scroll-locked{overflow:hidden}
 .tile .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .tile .v{font-family:var(--disp);font-size:30px;font-weight:600;margin-top:5px;font-variant-numeric:tabular-nums}
 .tile .v.pos{color:var(--win)} .tile .v.neg{color:var(--alert)}
+.tile .v.sm{font-size:20px;font-weight:700;letter-spacing:0;white-space:nowrap}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);padding:20px;box-shadow:var(--shadow);margin-top:16px}
 .panel h3{font-size:18px;margin-bottom:3px}
 .panel.caixa{background:linear-gradient(160deg,var(--goldsoft),var(--surface))}
@@ -2726,7 +2727,7 @@ function openCliente(c){
     g.appendChild(tile('Atendimentos',String(realizados.length)));
     g.appendChild(tile('Total ja gasto',fmt(fat)));
     const lastV=realizados.map(a=>a.realizado_em||a.inicio).filter(Boolean).sort().slice(-1)[0];
-    g.appendChild(tile('Ultimo atendimento', lastV?new Date(lastV).toLocaleDateString('pt-BR'):'—'));
+    g.appendChild(tile('Ultimo atendimento', lastV?new Date(lastV).toLocaleDateString('pt-BR'):'—', 'sm'));
     wrap.appendChild(g);
     const hp=EL('div','panel');hp.style.marginTop='14px';hp.appendChild(EL('div','eyebrow','Historico de atendimentos'));
     if(!realizados.length) hp.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:6px',textContent:'Ainda nao fez nenhum atendimento.'}));
