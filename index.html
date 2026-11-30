@@ -366,10 +366,12 @@ const EL=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const ORIGENS=["Instagram (anúncio)","Instagram (orgânico)","WhatsApp","Indicação","Boca a boca","Google","Passou na porta","Outros","Sem fonte"];
 const ETAPAS=[{k:'lead',l:'Lead'},{k:'conversa',l:'Em conversa'},{k:'followup',l:'Follow-up'},{k:'agendada',l:'Agendada'},{k:'retorno',l:'Retorno'},{k:'realizou',l:'Realizou'},{k:'naoveio',l:'Não veio'}];
 const monthKey=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')};
+// "hoje" no fuso do aparelho (Brasil) — o dia só vira à MEIA-NOITE, nunca às 20h/UTC. Usa componentes locais, sem converter pra UTC.
+const hojeBR=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 
 const _mStart=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
 const _mEnd=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).toISOString().slice(0,10);
-const S={me:null,pros:[],servicos:[],precos:{},leads:[],fin:{},config:{custo_total_mes:0},despesas:[],agendamentos:[],agDay:new Date().toISOString().slice(0,10),agView:'dia',dashFrom:_mStart,dashTo:_mEnd,meuDiaPro:null,tab:'funil',month:monthKey(Date.now())};
+const S={me:null,pros:[],servicos:[],precos:{},leads:[],fin:{},config:{custo_total_mes:0},despesas:[],agendamentos:[],agDay:hojeBR(),agView:'dia',dashFrom:_mStart,dashTo:_mEnd,meuDiaPro:null,tab:'funil',month:monthKey(Date.now())};
 
 // ---------- AUTH ----------
 document.getElementById('loginform').addEventListener('submit',async e=>{
@@ -1525,7 +1527,7 @@ function viewAgenda(){
   const movMes=(dir)=>{ const d=new Date(S.agDay+'T00:00:00'); d.setMonth(d.getMonth()+dir); d.setDate(Math.min(d.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); S.agDay=d.toISOString().slice(0,10); render(); };
   const prev=EL('button','btn ghost sm','‹');prev.onclick=()=>{ mes?movMes(-1):(S.agDay=addDays(S.agDay,stepPrev),render()); };
   const next=EL('button','btn ghost sm','›');next.onclick=()=>{ mes?movMes(1):(S.agDay=addDays(S.agDay,stepNext),render()); };
-  const hoje=EL('button','btn ghost sm','Hoje');hoje.onclick=()=>{S.agDay=new Date().toISOString().slice(0,10);render()};
+  const hoje=EL('button','btn ghost sm','Hoje');hoje.onclick=()=>{S.agDay=hojeBR();render()};
   const lab=EL('b'); lab.style.cssText='font-size:16px;min-width:170px;text-align:center;font-weight:600';
   if(mes){lab.textContent=new Date(S.agDay+'T00:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});lab.style.textTransform='capitalize';}
   else if(sem){const s=mondayOf(S.agDay);lab.textContent=brDate(s,{day:'2-digit',month:'short'})+' – '+brDate(addDays(s,6),{day:'2-digit',month:'short'});}
@@ -1688,7 +1690,7 @@ function agDay(pros){
   return wrap;
 }
 function agWeek(pros){
-  const start=mondayOf(S.agDay); const today=new Date().toISOString().slice(0,10);
+  const start=mondayOf(S.agDay); const today=hojeBR();
   const weekAgs=S.agendamentos.filter(a=>{ if(!a.inicio||a.status==='cancelado')return false; const d=a.inicio.slice(0,10); return d>=start && d<=addDays(start,6); });
   const {lo,hi,hpx,frameH}=agMetrics(weekAgs);
   const wrap=EL('div','agwrap'); wrap.style.height=frameH+'px'; wrap.appendChild(agGridTime(lo,hi,hpx));
@@ -1713,7 +1715,7 @@ function agWeek(pros){
 function agMonth(pros){
   const w=EL('div');
   const base=new Date(S.agDay+'T00:00:00'); const yy=base.getFullYear(), mm=base.getMonth();
-  const todayISO=new Date().toISOString().slice(0,10);
+  const todayISO=hojeBR();
   const first=new Date(yy,mm,1).getDay(); const days=new Date(yy,mm+1,0).getDate();
   const monthAgs={}; // iso -> [ags]
   S.agendamentos.forEach(a=>{ if(!a.inicio||a.status==='cancelado'||a.bloqueio)return; const iso=a.inicio.slice(0,10); const d=new Date(iso+'T00:00:00'); if(d.getFullYear()===yy&&d.getMonth()===mm){ (monthAgs[iso]=monthAgs[iso]||[]).push(a); } });
@@ -1947,7 +1949,7 @@ function proximasDatas(n){ const hoje=new Date();hoje.setHours(0,0,0,0);const y=
   let all=datasComemorativas(y).concat(datasComemorativas(y+1)).map(x=>({n:x.n,d:x.d,dias:Math.round((x.d-hoje)/864e5)})).filter(x=>x.dias>=0).sort((a,b)=>a.dias-b.dias);
   return n?all.slice(0,n):all; }
 function viewMeuDia(){
-  const w=EL('div'); const hoje=new Date().toISOString().slice(0,10);
+  const w=EL('div'); const hoje=hojeBR();
   w.appendChild(pageHead('Meu dia', brDate(hoje,{weekday:'long',day:'2-digit',month:'long'})));
   let proFilter = isAdmin() ? S.meuDiaPro : S.me.id;
   if(isAdmin()){
