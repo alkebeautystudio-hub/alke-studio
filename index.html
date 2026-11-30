@@ -2610,7 +2610,7 @@ async function threadView(telefone, opts){
     const prev=EL('div');prev.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:14px;line-height:1.35;margin-bottom:14px;max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-word';
     prev.textContent=(mm.texto&&mm.texto[0]!=='[')?mm.texto:(midiaLabel(mm.tipo,mm.texto)||'Mídia');
     m.appendChild(prev);
-    const quando=mm.criado_em?(new Date(mm.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})+' · '+hhmm(new Date(mm.criado_em))):'';
+    const ft=(x)=>x?(new Date(x).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})+' · '+hhmm(new Date(x))):'—';
     const grp=EL('div');grp.style.cssText='border:1px solid var(--line);border-radius:12px;overflow:hidden';
     const linha=(check,color,label,sub,time)=>{ const r=EL('div');r.style.cssText='display:flex;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line)';
       const tk=EL('span');tk.textContent=check;tk.style.cssText='font-weight:800;font-size:15px;color:'+color+';flex:0 0 auto;min-width:24px';
@@ -2620,9 +2620,9 @@ async function threadView(telefone, opts){
       const tm=EL('span','muted');tm.style.cssText='font-size:12.5px;flex:0 0 auto';tm.textContent=time||'';
       r.appendChild(tk);r.appendChild(box);r.appendChild(tm);grp.appendChild(r);return r;
     };
-    linha('✓✓', st>=3?'#34B7F1':'var(--line2)', st>=3?'Lida':'Ainda não lida', st>=3?'A cliente visualizou':'A cliente ainda não abriu', '');
-    linha('✓✓', st>=2?'var(--muted)':'var(--line2)', st>=2?'Entregue':'Ainda não entregue', st>=2?'Chegou no WhatsApp dela':'Ainda não chegou no aparelho dela', '');
-    const last=linha('✓', 'var(--muted)', 'Enviada', 'Saiu daqui do sistema', quando); last.style.borderBottom='none';
+    linha('✓✓', st>=3?'#34B7F1':'var(--line2)', st>=3?'Visualizada':'Ainda não visualizada', st>=3?'A cliente abriu':'Sem confirmação de leitura', ft(mm.lida_em));
+    linha('✓✓', st>=2?'var(--muted)':'var(--line2)', st>=2?'Entregue':'Ainda não entregue', st>=2?'Chegou no WhatsApp dela':'Ainda não chegou no aparelho', ft(mm.entregue_em));
+    const last=linha('✓', 'var(--muted)', 'Enviada', 'Saiu daqui do sistema', ft(mm.criado_em)); last.style.borderBottom='none';
     m.appendChild(grp);
     const act=EL('div','mactions');const cl=EL('button','btn','Fechar');cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
     const ov=overlay(m);
