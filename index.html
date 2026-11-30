@@ -1316,19 +1316,31 @@ function viewPainel(){
       w.appendChild(historicoPanel(S.dashPro,{bruto:true,pct:naoSocia?pct:0}));
       return w;
     }
-    // GERAL
-    let fatT=0; vendasMes().forEach(a=>fatT+=valorAt(a)||0);
-    const cx=caixa();
-    const g=EL('div','grid');
-    g.appendChild(tile('Faturamento do studio',fmt(fatT)));
-    g.appendChild(tile('Clientes atendidas',String(clientesDistintas(vendasMes()))));
-    g.appendChild(tile('Realizados',String(vendasMes().length)));
-    g.appendChild(tile('Caixa do studio',fmt(cx.saldo),cx.saldo>=0?'pos':'neg'));
-    const txG=taxas(null);
-    g.appendChild(tile('Agendados',String(txG.ag)));
-    g.appendChild(tile('Comparecimento',txG.base?txG.comp+'%':'—','pos'));
-    g.appendChild(tile('Faltas',txG.fa+(txG.base?' · '+txG.falta+'%':''),'neg'));
-    w.appendChild(g);
+    // GERAL — completo (caixa/despesas/estúdio) só pro ADMIN; sócia vê só a soma das profissionais
+    if(isAdmin()){
+      let fatT=0; vendasMes().forEach(a=>fatT+=valorAt(a)||0);
+      const cx=caixa();
+      const g=EL('div','grid');
+      g.appendChild(tile('Faturamento do studio',fmt(fatT)));
+      g.appendChild(tile('Clientes atendidas',String(clientesDistintas(vendasMes()))));
+      g.appendChild(tile('Realizados',String(vendasMes().length)));
+      g.appendChild(tile('Caixa do studio',fmt(cx.saldo),cx.saldo>=0?'pos':'neg'));
+      const txG=taxas(null);
+      g.appendChild(tile('Agendados',String(txG.ag)));
+      g.appendChild(tile('Comparecimento',txG.base?txG.comp+'%':'—','pos'));
+      g.appendChild(tile('Faltas',txG.fa+(txG.base?' · '+txG.falta+'%':''),'neg'));
+      w.appendChild(g);
+    } else {
+      // SÓCIA: soma só das profissionais que ela pode ver (sem caixa/despesas do estúdio)
+      const pv=S.pros.filter(p=>p.presta_servico!==false && podeVerDash(p));
+      let fatS=0,nS=0,cliS=0; pv.forEach(p=>{const r=resumo(p.id);fatS+=r.fat;nS+=r.n;cliS+=r.clientes;});
+      const g=EL('div','grid');
+      g.appendChild(tile('Faturamento (profissionais)',fmt(fatS)));
+      g.appendChild(tile('Clientes atendidas',String(cliS)));
+      g.appendChild(tile('Realizados',String(nS)));
+      g.appendChild(tile('Ticket médio',fmt(nS?fatS/nS:0)));
+      w.appendChild(g);
+    }
     const pan=EL('div','panel'); pan.appendChild(EL('h3',null,'Por profissional'));
     pan.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Toque numa profissional pra ver tudo dela em detalhe.'}));
     S.pros.filter(p=>p.presta_servico!==false && podeVerDash(p)).forEach(p=>{
@@ -1340,8 +1352,7 @@ function viewPainel(){
       row.appendChild(rr); row.onclick=()=>{S.dashPro=p.id;render()}; pan.appendChild(row);
     });
     w.appendChild(pan);
-    w.appendChild(historicoPanel(null,{bruto:true}));
-    w.appendChild(caixaPanel()); w.appendChild(despesasPanel());
+    if(isAdmin()){ w.appendChild(historicoPanel(null,{bruto:true})); w.appendChild(caixaPanel()); w.appendChild(despesasPanel()); }
     w.appendChild(aniversariantesPanel());
     return w;
   }
