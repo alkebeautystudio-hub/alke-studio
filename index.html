@@ -1484,8 +1484,8 @@ function rangeBar(){
 function tile(k,v,cls){const t=EL('div','tile');t.appendChild(EL('div','k',k));t.appendChild(Object.assign(EL('div','v'+(cls?' '+cls:'')),{textContent:v}));return t}
 const prevMonth=mk=>{let [y,m]=mk.split('-').map(Number);m--;if(m<1){m=12;y--;}return y+'-'+String(m).padStart(2,'0');};
 function caixa(){
-  // ENTRADA = a % que o estúdio recolhe das NÃO-sócias; SAÍDAS = material (custo dos serviços) + fixos + gastos variáveis
-  let entradas=0,material=0; vendasMes().forEach(a=>{const p=proById(a.profissional_id);if(!p.socia)entradas+=(valorAt(a)||0)*(pctPro(p)/100); material+=custoAt(a)||0;});
+  // GERAL do estúdio = SÓ das profissionais (não-sócias). ENTRADA = a % que o estúdio recolhe delas; material = custo dos serviços DELAS (o das sócias é individual). SAÍDAS = material + fixos + gastos.
+  let entradas=0,material=0; vendasMes().forEach(a=>{const p=proById(a.profissional_id); if(!p.socia){ entradas+=(valorAt(a)||0)*(pctPro(p)/100); material+=custoAt(a)||0; }});
   const meses=mesesNoRange();
   const fixos=(S.custosFixos||[]).filter(f=>meses.has((f.mes||'').slice(0,7))).reduce((s,f)=>s+(Number(f.valor)||0),0);
   const gastos=(S.despesas||[]).filter(d=>meses.has((d.mes||'').slice(0,7))).reduce((s,d)=>s+(Number(d.valor)||0),0);
@@ -1508,7 +1508,7 @@ function caixaPanel(){
   g.appendChild(tile('Fixos',fmt(cx.fixos),'neg'));
   g.appendChild(tile('Gastos',fmt(cx.gastos),'neg'));
   p.appendChild(g);
-  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:11.5px',textContent:'“Entrou” = a parte que o estúdio recolhe das profissionais. “Material” sai sozinho do custo dos serviços. Lucro = entrou − tudo que saiu.'}));
+  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:11.5px',textContent:'“Entrou” e “Material” contam só as profissionais (o trabalho das sócias é individual, aparece na visão de cada uma). Fixos e gastos entram cheios. Lucro = entrou − tudo que saiu.'}));
   return p;
 }
 function despesasPanel(){
