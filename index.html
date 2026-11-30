@@ -1246,18 +1246,20 @@ function viewFinanceiro(){
   const rows=pros.map(p=>{
     const pct=pctPro(p); let bruto=0;
     S.agendamentos.forEach(a=>{ if(a.status==='realizado'&&a.profissional_id===p.id&&(a.realizado_em||a.inicio||'').slice(0,7)===S.finMes){ bruto+=valorAt(a)||0; } });
-    const recolhido=bruto*pct/100, dela=bruto-recolhido;
+    const recolhido=bruto*pct/100, comissao=bruto-recolhido;
+    const salario=Number(p.salario_fixo)||0;
+    const dela=comissao+salario; // total a pagar pra ela = comissão + salário fixo
     const rep=(S.repasses||[]).find(r=>r.profissional_id===p.id && r.mes===S.finMes);
     const pago=!!(rep&&rep.pago);
     if(pago) totPago+=dela; else totDevido+=dela;
-    return {p,pct,bruto,recolhido,dela,pago};
+    return {p,pct,bruto,recolhido,comissao,salario,dela,pago};
   });
   const sum=EL('div','grid');
   sum.appendChild(tile('A pagar (pendente)',fmt(totDevido),'neg'));
   sum.appendChild(tile('Já pago no mês',fmt(totPago),'pos'));
   w.appendChild(sum);
   if(!rows.length){ w.appendChild(Object.assign(EL('div','panel'),{textContent:'Nenhuma profissional (não-sócia) cadastrada. Só as que recebem % aparecem aqui.'})); return w; }
-  rows.forEach(({p,pct,bruto,recolhido,dela,pago})=>{
+  rows.forEach(({p,pct,bruto,recolhido,comissao,salario,dela,pago})=>{
     const pan=EL('div','panel');pan.style.marginTop='14px';
     const hd=EL('div');hd.style.cssText='display:flex;align-items:center;gap:11px';
     const ini=(p.nome||'?').trim(); const av=EL('div');av.style.cssText='width:38px;height:38px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;background:'+(p.cor||'#A8823A');av.textContent=ini?ini[0].toUpperCase():'?';
@@ -1268,7 +1270,9 @@ function viewFinanceiro(){
     grid.appendChild(cell('Bruto (fez)',fmt(bruto)));
     grid.appendChild(cell('% recolhida',pct+'%'));
     grid.appendChild(cell('Recolhido (studio)',fmt(recolhido)));
-    grid.appendChild(cell('Fica pra ela',fmt(dela),true));
+    grid.appendChild(cell('Comissão dela',fmt(comissao)));
+    if(salario>0) grid.appendChild(cell('Salário fixo',fmt(salario)));
+    grid.appendChild(cell(salario>0?'Total a pagar':'Fica pra ela',fmt(dela),true));
     pan.appendChild(grid);
     const foot=EL('div');foot.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;flex-wrap:wrap';
     const tag=EL('span');tag.textContent=pago?'✓ Pago':'Pendente';tag.style.cssText='font-size:12.5px;font-weight:700;'+(pago?'color:var(--win)':'color:var(--warn)');
@@ -3004,9 +3008,12 @@ function openEditarProfissional(p){
   // % + permissões: só quando é Profissional
   const extra=EL('div');
   const pctInp=inp('number',p.percentual!=null?p.percentual:30);
+  const salInp=inp('number',p.salario_fixo!=null?p.salario_fixo:0);
   const permState=Object.assign({funil:true,servicos:false,conversas:false}, p.permissoes||{});
   const buildExtra=()=>{ extra.innerHTML=''; if(papel.value!=='prof')return;
     extra.appendChild(field('% que fica pro studio (ela vê o valor já limpo)',pctInp));
+    extra.appendChild(field('Salário fixo mensal (R$) — opcional',salInp));
+    extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:-4px 0 6px',textContent:'Se tiver salário, ela recebe o fixo + a comissão (o que sobra da %). Deixe 0 se não tem fixo.'}));
     const pw=EL('div');pw.style.cssText='margin-top:4px';pw.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:3px',textContent:'Pode acessar:'}));
     [['funil','Funil de vendas'],['servicos','Serviços (ver catálogo, sem preço)'],['conversas','Conversas (WhatsApp)']].forEach(([k,l])=>{
       const lab=EL('label');lab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:6px 0';
@@ -3043,7 +3050,7 @@ function openEditarProfissional(p){
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{ save.textContent='Salvando…';
     const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',nascimento:nascISO,email:emInp.value.trim()||null};
-    if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.permissoes=permState; }
+    if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.salario_fixo=Number(salInp.value)||0; upd.permissoes=permState; }
     try{ await sb.from('profissionais').update(upd).eq('id',p.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); await loadAll(); render();
   };
