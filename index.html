@@ -2662,7 +2662,9 @@ function viewClientes(){
       const ult=rz.map(a=>a.realizado_em||a.inicio).filter(Boolean).sort().pop();
       const bd=bdayInfo(c.nascimento);
       const row=EL('div','krow');
-      const av=EL('div','kav');av.textContent=(bd&&bd.today)?'🎂':inic(c.nome); row.appendChild(av);
+      // avatar = foto do WhatsApp (se já cacheada nas Conversas), senão iniciais
+      const cv=(S.conversas||[]).find(x=>x.telefone&&canonTel(x.telefone)===canonTel(c.telefone))||{telefone:c.telefone,nome:c.nome};
+      const av=avatarEl(cv,43,false); if(bd&&bd.today&&!cv.avatar_url){av.textContent='🎂';} row.appendChild(av);
       const mid=EL('div','kmid');
       mid.appendChild(Object.assign(EL('div','kname'),{textContent:c.nome||'—'}));
       mid.appendChild(Object.assign(EL('div','ksub'),{textContent:telLabel(c.telefone)||'sem número'}));
