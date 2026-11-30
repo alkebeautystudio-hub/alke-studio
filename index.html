@@ -1517,6 +1517,7 @@ function caixaPanel(){
   ban.appendChild(Object.assign(EL('div'),{textContent:pos?'✅ O Studio teve LUCRO':'⚠️ O Studio teve PREJUÍZO',style:'font-size:13.5px;font-weight:800;letter-spacing:.3px;color:'+(pos?'var(--win)':'var(--alert)')}));
   ban.appendChild(Object.assign(EL('div','serif'),{textContent:fmt(cx.lucro),style:'font-size:32px;font-weight:800;margin:4px 0 2px;color:'+(pos?'var(--win)':'var(--alert)')}));
   ban.appendChild(Object.assign(EL('div','muted'),{textContent:'Entrou '+fmt(cx.entradas)+' · saiu '+fmt(cx.saidas),style:'font-size:12.5px'}));
+  ban.appendChild(Object.assign(EL('div'),{textContent:pos?'✅ O Studio se paga sozinho e ainda sobra':'⚠️ O Studio não se paga — faltou '+fmt(-cx.lucro)+' (sai do bolso de vocês)',style:'font-size:12px;font-weight:700;margin-top:5px;color:'+(pos?'var(--win)':'var(--alert)')}));
   ban.appendChild(Object.assign(EL('div'),{textContent:'Pra cada sócia: '+fmt(cx.lucro/2),style:'font-size:13.5px;font-weight:700;margin-top:6px'}));
   p.appendChild(ban);
   // detalhe simples embaixo
