@@ -1187,7 +1187,7 @@ function openServ(id){
   const two=EL('div','two'); two.appendChild(field('Tempo (min)',tempo)); two.appendChild(field('Custo',custo)); m.appendChild(two);
   m.appendChild(field('Preço',preco));
   const act=EL('div','mactions');
-  if(id){const del=EL('button','btn ghost sm','Excluir');del.style.marginRight='auto';del.onclick=async()=>{await sb.from('servicos').delete().eq('id',id);ov.remove();await loadAll();render()};act.appendChild(del);}
+  if(id){const del=EL('button','btn ghost sm','Excluir');del.style.marginRight='auto';del.onclick=async()=>{if(!await confirmar({titulo:'Excluir serviço?',texto:'O serviço sai da lista. Os atendimentos já feitos continuam no histórico.',ok:'Excluir'}))return;await sb.from('servicos').delete().eq('id',id);ov.remove();await loadAll();render()};act.appendChild(del);}
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{
@@ -1492,7 +1492,7 @@ function despesasPanel(){
   if(mine.length){const sep=EL('div','muted');sep.style.cssText='margin-top:12px;font-size:12px';sep.textContent='Lançamentos';p.appendChild(sep);
     mine.forEach(d=>{const row=EL('div','rowline');row.appendChild(EL('span',null,(d.descricao||'—')+' · pago por '+(proById(d.profissional_id).nome||'—')));
       const rt=EL('div','muted');rt.textContent=fmt(d.valor);
-      if(isAdmin()||d.profissional_id===S.me.id){const x=EL('button','btn ghost sm','×');x.style.marginLeft='10px';x.onclick=async()=>{await sb.from('despesas').delete().eq('id',d.id);await loadAll();render()};rt.appendChild(x)}
+      if(isAdmin()||d.profissional_id===S.me.id){const x=EL('button','btn ghost sm','×');x.style.marginLeft='10px';x.onclick=async()=>{if(!await confirmar({titulo:'Excluir despesa?',texto:'Essa despesa sai do caixa. Não dá pra desfazer.',ok:'Excluir'}))return;await sb.from('despesas').delete().eq('id',d.id);await loadAll();render()};rt.appendChild(x)}
       row.appendChild(rt);p.appendChild(row)});}
   // custo fixo (admin edita)
   if(isAdmin()){
@@ -1910,7 +1910,7 @@ function openAgendamento(ag,prefill){
   m.appendChild(field('Desconto (R$), se teve',desc));
   m.appendChild(field('Observações',obs)); m.appendChild(warn);
   const act=EL('div','mactions');
-  if(isEdit){const del=EL('button','btn ghost sm','Excluir');del.style.marginRight='auto';del.onclick=async()=>{const lid=ag.lead_id;try{if(ag.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:ag.google_event_id}});}catch(_){}await sb.from('agendamentos').delete().eq('id',ag.id);ov.remove();await loadAll();if(lid){await recomputeEtapa(lid);await loadAll();}render()};act.appendChild(del);}
+  if(isEdit){const del=EL('button','btn ghost sm','Excluir');del.style.marginRight='auto';del.onclick=async()=>{if(!await confirmar({titulo:'Excluir agendamento?',texto:'O horário sai da agenda. Não dá pra desfazer.',ok:'Excluir'}))return;const lid=ag.lead_id;try{if(ag.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:ag.google_event_id}});}catch(_){}await sb.from('agendamentos').delete().eq('id',ag.id);ov.remove();await loadAll();if(lid){await recomputeEtapa(lid);await loadAll();}render()};act.appendChild(del);}
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{
@@ -2516,9 +2516,18 @@ async function threadView(telefone, opts){
       {ic:'💅',label:'Atendimentos feitos',val:String(_ags.length)},
       {ic:'🕐',label:'Primeiro contato',val:_primeiro?new Date(_primeiro).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'}):'—'},
     ]);
-    // rodapé — ver card completo
+    // grupo — silenciar / bloquear
+    const _cc=(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===tel)||c;
+    grupo([
+      {ic:_cc.silenciada?'🔕':'🔔',label:'Silenciar automáticas',val:_cc.silenciada?'Ligado':'Desligado',fn:async()=>{ if(await silenciarConversa()){ close(); openDadosContato(); } }},
+      {ic:'✋',label:_cc.bloqueada?'Desbloquear contato':'Bloquear contato',danger:!_cc.bloqueada,fn:async()=>{ if(await bloquearConversa()){ close(); if(opts.onSent)opts.onSent(); openDadosContato(); } }},
+    ]);
+    // rodapé — ver card completo + apagar conversa
     if(_lead) grupo([
       {ic:'👤',label:'Ver card completo da cliente',fn:()=>{ close(); if(opts.closeOverlay)opts.closeOverlay(); openLead(_lead.id); }},
+    ]);
+    grupo([
+      {ic:'🗑️',label:'Apagar conversa',danger:true,fn:async()=>{ if(await apagarConversa()){ close(); if(opts.onSent)opts.onSent(); if(opts.onBack)opts.onBack(); try{loadMsgs();}catch(_){} } }},
     ]);
     sc.appendChild(body2);
     const ovd=overlay(sc);
@@ -2589,8 +2598,11 @@ async function threadView(telefone, opts){
     const ok=EL('button','btn','Salvar');ok.onclick=async()=>{const t=ta2.value.trim();if(!t){ov.remove();return;}ok.disabled=true;const r=await fzapCall('editmsg',{phone:tel,id:mm.wa_id,body:t});ov.remove();await loadMsgs();if(!(r&&r.ok))alert('Não consegui editar (WhatsApp precisa estar conectado).');};
     act.appendChild(cancel);act.appendChild(ok);m.appendChild(act);const ov=overlay(m);setTimeout(()=>ta2.focus(),60);
   }
-  async function apagarPraMim(mm){ try{await sb.from('mensagens').update({oculta:true}).eq('id',mm.id);}catch(_){} await loadMsgs(); }
-  async function apagarPraTodos(mm){ if(!mm.wa_id){alert('Essa mensagem não pode ser apagada para todos.');return;} const r=await fzapCall('deletemsg',{phone:tel,id:mm.wa_id}); await loadMsgs(); if(!(r&&r.ok))alert('Não consegui apagar no WhatsApp (precisa estar conectado).'); }
+  async function apagarPraMim(mm){ if(!await confirmar({titulo:'Apagar pra mim?',texto:'Some essa mensagem só aqui no sistema. A cliente continua vendo no WhatsApp dela.',ok:'Apagar'}))return; try{await sb.from('mensagens').update({oculta:true}).eq('id',mm.id);}catch(_){} await loadMsgs(); }
+  async function apagarPraTodos(mm){ if(!mm.wa_id){alert('Essa mensagem não pode ser apagada para todos.');return;} if(!await confirmar({titulo:'Apagar pra todos?',texto:'Apaga a mensagem também no WhatsApp da cliente. Não dá pra desfazer.',ok:'Apagar pra todos'}))return; const r=await fzapCall('deletemsg',{phone:tel,id:mm.wa_id}); await loadMsgs(); if(!(r&&r.ok))alert('Não consegui apagar no WhatsApp (precisa estar conectado).'); }
+  async function silenciarConversa(){ const cc=(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===tel)||c; const novo=!cc.silenciada; if(novo && !await confirmar({titulo:'Silenciar conversa?',texto:'As mensagens automáticas (confirmação de horário e aniversário) NÃO serão enviadas pra essa cliente. Dá pra religar quando quiser.',ok:'Silenciar',danger:false}))return false; try{ await sb.from('conversas').update({silenciada:novo}).eq('telefone',(cc.telefone||tel)); }catch(_){ alert('Não consegui salvar.'); return false; } cc.silenciada=novo; c.silenciada=novo; return true; }
+  async function bloquearConversa(){ const cc=(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===tel)||c; const novo=!cc.bloqueada; if(novo && !await confirmar({titulo:'Bloquear contato?',texto:'A conversa some da sua lista e as mensagens automáticas não são enviadas pra ela. Dá pra desbloquear depois.',ok:'Bloquear'}))return false; try{ await sb.from('conversas').update({bloqueada:novo}).eq('telefone',(cc.telefone||tel)); }catch(_){ alert('Não consegui salvar.'); return false; } cc.bloqueada=novo; c.bloqueada=novo; return true; }
+  async function apagarConversa(){ if(!await confirmar({titulo:'Apagar conversa?',texto:'Apaga TODO o histórico de mensagens dessa conversa aqui no sistema. Não apaga no WhatsApp da cliente, e NÃO dá pra desfazer.',ok:'Apagar conversa'}))return false; if(!await confirmar({titulo:'Confirmar de novo',texto:'Tem certeza mesmo? Essa ação é permanente e não tem como recuperar as mensagens.',ok:'Sim, apagar tudo'}))return false; try{ await sb.from('mensagens').delete().eq('telefone',tel); await sb.from('conversas').update({ultima_msg:null,ultima_em:null,nao_lidas:0}).eq('telefone',(c.telefone||tel)); }catch(_){ alert('Não consegui apagar.'); return false; } return true; }
   function dadosMensagem(mm){
     const st=mm.status||1;
     const m=EL('div','modal');m.style.maxWidth='370px';
@@ -2722,7 +2734,7 @@ function viewConversas(){
   const openIn=async(tel)=>{ stopAlkeAudio(); S.convSel=tel; layout.classList.add('showchat'); right.innerHTML=''; right.appendChild(Object.assign(EL('div','muted'),{textContent:'Abrindo…',style:'margin:auto'})); const el=await threadView(tel,{onBack:showEmpty,onSent:drawRows}); right.innerHTML=''; right.appendChild(el); if(el._toBottom)el._toBottom(); drawRows(); };
   const drawRows=()=>{ const _keepScroll=rows.scrollTop; rows.innerHTML=''; updCnt(); requestAnimationFrame(()=>{try{rows.scrollTop=_keepScroll;}catch(_){}});
     const q=search.value.trim().toLowerCase();
-    const arr=(S.conversas||[]).slice().sort((a,b)=>new Date(b.ultima_em||0)-new Date(a.ultima_em||0)).filter(c=>{const nm=nomeDaConversa(c).toLowerCase();return !q||nm.includes(q)||(c.telefone||'').includes(q);});
+    const arr=(S.conversas||[]).slice().sort((a,b)=>new Date(b.ultima_em||0)-new Date(a.ultima_em||0)).filter(c=>{ if(c.bloqueada&&!q)return false; const nm=nomeDaConversa(c).toLowerCase();return !q||nm.includes(q)||(c.telefone||'').includes(q);});
     if(!arr.length){rows.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma conversa ainda.',style:'padding:16px;font-size:13px;text-align:center'}));return;}
     arr.forEach(c=>{ const row=EL('div','warow'+(S.convSel&&(c.telefone||'').replace(/\D/g,'')===String(S.convSel).replace(/\D/g,'')?' on':''));
       const av=avatarEl(c,38,true);
@@ -3109,6 +3121,21 @@ function field(label,node){const f=EL('div','f');f.appendChild(EL('label',null,l
 function syncScrollLock(){ document.body.classList.toggle('scroll-locked',!!document.querySelector('.ov')); }
 try{ new MutationObserver(syncScrollLock).observe(document.body,{childList:true}); }catch(_){}
 function overlay(node){const ov=EL('div','ov');ov.onclick=e=>{if(e.target===ov)ov.remove()};ov.appendChild(node);document.body.appendChild(ov);syncScrollLock();return ov}
+// confirmação padrão (pergunta "tem certeza?" antes de qualquer ação de apagar/bloquear) — retorna true/false
+function confirmar(opts){ opts=opts||{}; return new Promise((resolve)=>{
+  const m=EL('div','modal'); m.style.maxWidth='340px';
+  m.appendChild(Object.assign(EL('h3'),{textContent:opts.titulo||'Tem certeza?'}));
+  if(opts.texto) m.appendChild(Object.assign(EL('div','muted'),{textContent:opts.texto,style:'font-size:14px;line-height:1.5;margin:-2px 0 2px'}));
+  const act=EL('div','mactions');
+  const no=EL('button','btn ghost',opts.cancelar||'Cancelar');
+  const yes=EL('button','btn',opts.ok||'Confirmar');
+  if(opts.danger!==false) yes.style.cssText='background:var(--alert);border-color:var(--alert);color:#fff';
+  let done=false; const fin=(v)=>{ if(done)return; done=true; try{ov.remove();}catch(_){} resolve(v); };
+  no.onclick=()=>fin(false); yes.onclick=()=>fin(true);
+  act.appendChild(no); act.appendChild(yes); m.appendChild(act);
+  const ov=overlay(m); ov.addEventListener('click',(e)=>{ if(e.target===ov)fin(false); });
+  setTimeout(()=>{try{yes.focus();}catch(_){}} ,50);
+}); }
 
 enhanceLoginPw();
 boot();
