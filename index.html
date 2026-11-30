@@ -521,6 +521,8 @@ const proById=id=>S.pros.find(p=>p.id===id)||{};
 const servById=id=>S.servicos.find(s=>s.id===id)||{};
 const isAdmin=()=>!!S.me.admin;
 const isSocia=()=>!!S.me.socia;
+const isAtendente=()=>!!(S.me&&S.me.atendente&&!S.me.admin&&!S.me.socia);
+const ATEND_TABS=['meudia','conversas','agenda','clientes']; // atendente só atende: agenda + whats + clientes
 // admin vê tudo; cada um vê o seu; sócia vê também as NÃO-sócias, mas NÃO a outra sócia
 const canMoney=proId=>{ if(isAdmin()||isSocia())return true; if(S.me.id===proId)return true; return false; };
 const canPreco=()=>isAdmin()||isSocia();            // admin/sócia: vê/edita preço de TODAS
@@ -532,7 +534,7 @@ const permOf=(p,key)=>{const pm=(p&&p.permissoes)||{}; if(key==='funil')return p
 function canonTel(t){ let d=String(t||'').replace(/\D/g,''); if(d.startsWith('55')&&d.length>=12) d=d.slice(2); const ddd=d.slice(0,2); let num=d.slice(2); if(num.length===9&&num[0]==='9') num=num.slice(1); return ddd+num.slice(-8); }
 // acha um lead existente pelo número (qualquer formato). Retorna o lead ou null.
 function leadByTel(tel){ const k=canonTel(tel); if(!k||k.length<9)return null; return (S.leads||[]).find(l=>l.telefone&&canonTel(l.telefone)===k)||null; }
-const canTab=key=>{ if(isAdmin()||isSocia())return true; if(key==='funil')return permOf(S.me,'funil'); if(key==='conversas')return permOf(S.me,'conversas'); if(key==='servicos')return permOf(S.me,'servicos'); return true; };
+const canTab=key=>{ if(isAdmin()||isSocia())return true; if(isAtendente())return ATEND_TABS.includes(key); if(key==='funil')return permOf(S.me,'funil'); if(key==='conversas')return permOf(S.me,'conversas'); if(key==='servicos')return permOf(S.me,'servicos'); return true; };
 // valor que o usuário atual PODE ver: sócia/admin veem bruto; profissional vê o líquido dela (já com a % descontada)
 const valorMostra=a=>{const v=valorAt(a); if(v==null)return null; if(isAdmin()||isSocia())return v; return v*(1-pctPro(S.me)/100);};
 const precoDe=l=>{const p=S.precos[l.servico_id];return p?Number(p.preco):null};
@@ -615,9 +617,10 @@ function enhanceLoginPw(){ const s=document.getElementById('senha'); if(!s||s.da
   const box=pwBox(s); box.style.marginBottom='11px'; parent.insertBefore(box,next); }
 function renderShell(){
   let tabs=[['meudia','Meu dia',ICON.sun],['funil','Funil',ICON.funnel],['agenda','Agenda',ICON.cal],['clientes','Clientes',ICON.people],['conversas','Conversas',ICON.chat],['aniversarios','Aniversários',ICON.cake],['servicos','Serviços',ICON.tag],['painel','Dashboard',ICON.chart]];
-  tabs=tabs.filter(t=>{ if(t[0]==='funil')return canTab('funil'); if(t[0]==='servicos')return canTab('servicos'); if(t[0]==='conversas')return canTab('conversas'); return true; });
+  tabs=tabs.filter(t=>{ if(isAtendente())return ATEND_TABS.includes(t[0]); if(t[0]==='funil')return canTab('funil'); if(t[0]==='servicos')return canTab('servicos'); if(t[0]==='conversas')return canTab('conversas'); return true; });
   if(isAdmin()||isSocia()){tabs.push(['financeiro','Financeiro',ICON.money]);}
-  if(isAdmin()){tabs.push(['meta','Meta',ICON.target]);tabs.push(['equipe','Equipe',ICON.crown]);}
+  if(isAdmin()||isSocia()){tabs.push(['equipe','Equipe',ICON.crown]);}
+  if(isAdmin()){tabs.push(['meta','Meta',ICON.target]);}
   const nav=document.getElementById('nav'); nav.innerHTML='';
   const byKey={}; tabs.forEach(t=>byKey[t[0]]=t);
   const mkNav=(k,l,ic)=>{ const b=EL('button','nav'+(S.tab===k?' on':'')); b.innerHTML='<span class="ic">'+ic+'</span>'; b.appendChild(document.createTextNode(l));
@@ -640,7 +643,7 @@ function renderShell(){
   const drawov=document.getElementById('drawov'); if(drawov) drawov.onclick=closeDrawer;
   const who=document.getElementById('who');
   who.innerHTML=''; const b=EL('b',null,S.me.nome||'—');
-  const r=EL('div','muted',isAdmin()?'Administrador':(S.me.socia?'Sócia':'Profissional'));
+  const r=EL('div','muted',isAdmin()?'Administrador':(S.me.socia?'Sócia':(isAtendente()?'Atendente':'Profissional')));
   who.appendChild(b); who.appendChild(r);
   const mc=EL('button','btn ghost sm','Minha conta'); mc.style.cssText='margin-top:9px;width:100%';
   mc.onclick=minhaConta; who.appendChild(mc);
@@ -651,7 +654,7 @@ function renderShell(){
   const bot=document.getElementById('botnav');
   if(bot){ bot.innerHTML='';
     const main=[['meudia','Início',ICON.home],['conversas','Conversas',ICON.chat],['funil','Funil',ICON.funnel],['clientes','Clientes',ICON.people],['agenda','Agenda',ICON.cal]]
-      .filter(([k])=> k==='funil'?canTab('funil'): k==='conversas'?canTab('conversas'): true);
+      .filter(([k])=> isAtendente()?ATEND_TABS.includes(k): k==='funil'?canTab('funil'): k==='conversas'?canTab('conversas'): true);
     main.forEach(([k,l,ic])=>{ const b=EL('button',S.tab===k?'on':''); b.innerHTML=ic+'<span>'+l+'</span>';
       if(k==='conversas' && (S.conversas||[]).some(c=>c.nao_lidas>0)) b.insertAdjacentHTML('beforeend','<span class="dot"></span>');
       b.onclick=()=>{S.tab=k;closeDrawer();renderShell();render()}; bot.appendChild(b); });
@@ -663,7 +666,7 @@ function render(){
   stopAlkeAudio();
   const v=document.getElementById('view'); v.innerHTML='';
   // se o usuário não pode ver a aba atual, cai no Meu dia
-  if((S.tab==='funil'&&!canTab('funil'))||(S.tab==='servicos'&&!canTab('servicos'))||(S.tab==='conversas'&&!canTab('conversas'))||((S.tab==='meta'||S.tab==='equipe')&&!isAdmin())||(S.tab==='financeiro'&&!(isAdmin()||isSocia()))) S.tab='meudia';
+  if((isAtendente()&&!ATEND_TABS.includes(S.tab))||(S.tab==='funil'&&!canTab('funil'))||(S.tab==='servicos'&&!canTab('servicos'))||(S.tab==='conversas'&&!canTab('conversas'))||(S.tab==='meta'&&!isAdmin())||(S.tab==='equipe'&&!(isAdmin()||isSocia()))||(S.tab==='financeiro'&&!(isAdmin()||isSocia()))) S.tab='meudia';
   if(S.tab==='meudia') v.appendChild(viewMeuDia());
   else if(S.tab==='financeiro') v.appendChild(viewFinanceiro());
   else if(S.tab==='funil') v.appendChild(viewFunil());
@@ -1831,12 +1834,34 @@ function openConfigConfirma(){
   m.appendChild(field('Horário de envio (0-23h)',horaA));
   const taAniv=document.createElement('textarea');taAniv.rows=10;taAniv.value=cfg.aniversario_msg||MSG_ANIVERSARIO_DEF;taAniv.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';
   m.appendChild(field('A mensagem ([nome] = primeiro nome da cliente)',taAniv));
+  // ===== RELATÓRIO DA MANHÃ (pra cada profissional) =====
+  const MSG_MANHA_DEF='☀️ Bom dia, [nome]! Você tem [n] atendimento(s) hoje:\n[lista]\nEntra no sistema pra conferir os detalhes e ver se estão todas confirmadas 💛';
+  m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)',textContent:'Relatório da manhã (pra profissional)'}));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'De manhã, cada profissional recebe no WhatsApp dela os atendimentos do dia. [nome]=primeiro nome dela · [n]=quantidade · [lista]=os horários (com ✓ confirmada ou “conferir”). Precisa do WhatsApp dela cadastrado na Equipe.'}));
+  const mnOn=cfg.relatorio_manha_auto===true;
+  const ligaMN=document.createElement('input');ligaMN.type='checkbox';ligaMN.checked=mnOn;ligaMN.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
+  const llMN=EL('label');llMN.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';llMN.appendChild(ligaMN);llMN.appendChild(document.createTextNode('Ligado'));m.appendChild(llMN);
+  const horaMN=inp('number',cfg.relatorio_manha_hora!=null?cfg.relatorio_manha_hora:8);horaMN.min=0;horaMN.max=23;
+  m.appendChild(field('Horário de envio (0-23h)',horaMN));
+  const taMN=document.createElement('textarea');taMN.rows=5;taMN.value=cfg.relatorio_manha_msg||MSG_MANHA_DEF;taMN.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';
+  m.appendChild(field('A mensagem',taMN));
+  // ===== AVISO DA NOITE (confirmar + pendências) =====
+  const MSG_NOITE_DEF='🌙 Oi, [nome]! Antes de encerrar, confirma como foram os atendimentos de hoje:\n[lista]\nEntra no sistema e marca se realizou, faltou ou remarcou. Não esquece! 💛';
+  m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)',textContent:'Aviso da noite (pendências do dia)'}));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'No fim do dia, lembra a profissional dos atendimentos que ela AINDA NÃO marcou (realizou/faltou/remarcou). Se tá tudo marcado, não manda. [nome]=primeiro nome · [lista]=os pendentes.'}));
+  const noOn=cfg.aviso_noite_auto===true;
+  const ligaNO=document.createElement('input');ligaNO.type='checkbox';ligaNO.checked=noOn;ligaNO.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
+  const llNO=EL('label');llNO.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';llNO.appendChild(ligaNO);llNO.appendChild(document.createTextNode('Ligado'));m.appendChild(llNO);
+  const horaNO=inp('number',cfg.aviso_noite_hora!=null?cfg.aviso_noite_hora:20);horaNO.min=0;horaNO.max=23;
+  m.appendChild(field('Horário de envio (0-23h)',horaNO));
+  const taNO=document.createElement('textarea');taNO.rows=5;taNO.value=cfg.aviso_noite_msg||MSG_NOITE_DEF;taNO.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';
+  m.appendChild(field('A mensagem',taNO));
   const act=EL('div','mactions');
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{ save.textContent='Salvando…';
     const novas=tas.map(t=>t.value.trim()).filter(Boolean);
-    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF),msg_agend_remarcado:(taRem.value.trim()||MSG_AGEND_REMARCADO_DEF),aniversario_auto:ligaA.checked,aniversario_hora:Math.max(0,Math.min(23,Number(horaA.value)||8)),aniversario_msg:(taAniv.value.trim()||MSG_ANIVERSARIO_DEF)};
+    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF),msg_agend_remarcado:(taRem.value.trim()||MSG_AGEND_REMARCADO_DEF),aniversario_auto:ligaA.checked,aniversario_hora:Math.max(0,Math.min(23,Number(horaA.value)||8)),aniversario_msg:(taAniv.value.trim()||MSG_ANIVERSARIO_DEF),relatorio_manha_auto:ligaMN.checked,relatorio_manha_hora:Math.max(0,Math.min(23,Number(horaMN.value)||8)),relatorio_manha_msg:(taMN.value.trim()||MSG_MANHA_DEF),aviso_noite_auto:ligaNO.checked,aviso_noite_hora:Math.max(0,Math.min(23,Number(horaNO.value)||20)),aviso_noite_msg:(taNO.value.trim()||MSG_NOITE_DEF)};
     S.config=Object.assign({},S.config,upd);
     try{ await sb.from('studio_config').update(upd).eq('id',1); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); render();
@@ -3102,16 +3127,17 @@ function openCliente(c){
 
 function viewEquipe(){
   const w=EL('div'); w.appendChild(pageHead('Equipe'));
-  w.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:2px;font-size:13.5px',textContent:S.pros.length+' pessoa'+(S.pros.length===1?'':'s')+' no time. Toque em "Editar" pra mudar nome, cor, papel, acesso e permissões.'}));
+  const visiveis = isAdmin()? S.pros : S.pros.filter(p=>!p.admin&&!p.socia); // sócia não vê admin nem a outra sócia
+  w.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:2px;font-size:13.5px',textContent:visiveis.length+' pessoa'+(visiveis.length===1?'':'s')+' no time. Toque pra editar nome, cor, papel, WhatsApp, acesso e permissões.'}));
   const list=EL('div','klist');list.style.marginTop='14px';
-  S.pros.forEach(p=>{
+  visiveis.forEach(p=>{
     const row=EL('div','krow');row.onclick=()=>openEditarProfissional(p);
     const av=EL('div','kav');av.style.background=p.cor||'#A8823A';av.style.color='#fff';av.textContent=((p.nome||'').trim()[0]||'?').toUpperCase();
     row.appendChild(av);
     const mid=EL('div','kmid');
-    const papelTxt=p.admin?'Admin':(p.socia?'Sócia':'Profissional');
+    const papelTxt=p.admin?'Admin':(p.socia?'Sócia':(p.atendente?'Atendente':'Profissional'));
     mid.appendChild(Object.assign(EL('div','kname'),{textContent:p.nome||'Sem nome'}));
-    const sub=[papelTxt, p.user_id?'login criado':(p.email?'só e-mail':'sem acesso')]; if(!p.admin&&!p.socia&&p.percentual!=null)sub.push(p.percentual+'% studio');
+    const sub=[papelTxt, p.user_id?'login criado':(p.email?'só e-mail':'sem acesso')]; if(!p.admin&&!p.socia&&!p.atendente&&p.percentual!=null)sub.push(p.percentual+'% studio');
     mid.appendChild(Object.assign(EL('div','ksub'),{textContent:sub.join(' · ')}));
     row.appendChild(mid);
     const chev=EL('span','kchev');chev.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';row.appendChild(chev);
@@ -3129,9 +3155,12 @@ function openEditarProfissional(p){
   const m=EL('div','modal'); m.appendChild(EL('h3',null,'Editar profissional'));
   const nm=inp('text',p.nome||'','Nome da profissional');
   m.appendChild(field('Nome',nm));
-  const papel=sel([['socia','Sócia'],['prof','Profissional'],['admin','Admin']], p.admin?'admin':(p.socia?'socia':'prof'));
+  const papelOpts = isAdmin()? [['socia','Sócia'],['prof','Profissional'],['atendente','Atendente'],['admin','Admin']] : [['prof','Profissional'],['atendente','Atendente']];
+  const papel=sel(papelOpts, p.admin?'admin':(p.socia?'socia':(p.atendente?'atendente':'prof')));
   const cor=document.createElement('input');cor.type='color';cor.value=p.cor||'#A8823A';cor.style.cssText='width:100%;height:46px;border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:3px;cursor:pointer';
   const two=EL('div','two');two.appendChild(field('Papel',papel));two.appendChild(field('Cor na agenda',cor));m.appendChild(two);
+  const telInp=inp('text',p.telefone||'','31 99999-9999');
+  m.appendChild(field('WhatsApp (recebe os avisos do sistema)',telInp));
   let nascISO=p.nascimento||null; const nasc=brDateField(p.nascimento,(iso)=>{nascISO=iso;});
   m.appendChild(field('Data de nascimento',nasc));
   // % + permissões: só quando é Profissional
@@ -3139,7 +3168,9 @@ function openEditarProfissional(p){
   const pctInp=inp('number',p.percentual!=null?p.percentual:30);
   const salInp=inp('number',p.salario_fixo!=null?p.salario_fixo:0);
   const permState=Object.assign({funil:true,servicos:false,conversas:false}, p.permissoes||{});
-  const buildExtra=()=>{ extra.innerHTML=''; if(papel.value!=='prof')return;
+  const buildExtra=()=>{ extra.innerHTML='';
+    if(papel.value==='atendente'){ extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px',textContent:'A atendente acessa só: Agenda, Conversas (WhatsApp) e Clientes. Sem dashboard, financeiro nem equipe.'})); return; }
+    if(papel.value!=='prof')return;
     extra.appendChild(field('% que fica pro studio (ela vê o valor já limpo)',pctInp));
     extra.appendChild(field('Salário fixo mensal (R$) — opcional',salInp));
     extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:-4px 0 6px',textContent:'Se tiver salário, ela recebe o fixo + a comissão (o que sobra da %). Deixe 0 se não tem fixo.'}));
@@ -3178,7 +3209,8 @@ function openEditarProfissional(p){
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{ save.textContent='Salvando…';
-    const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',nascimento:nascISO,email:emInp.value.trim()||null};
+    const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',atendente:papel.value==='atendente',telefone:telInp.value.trim()||null,nascimento:nascISO,email:emInp.value.trim()||null};
+    if(papel.value==='atendente') upd.presta_servico=false;
     if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.salario_fixo=Number(salInp.value)||0; upd.permissoes=permState; }
     try{ await sb.from('profissionais').update(upd).eq('id',p.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); await loadAll(); render();
