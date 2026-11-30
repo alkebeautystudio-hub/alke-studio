@@ -1659,12 +1659,23 @@ function openConfigConfirma(){
   msgs.forEach(addTa); m.appendChild(tasWrap);
   const addBtn=EL('button','btn ghost','+ adicionar mensagem');addBtn.style.cssText='margin-top:8px;font-size:13px;padding:7px 12px';addBtn.onclick=()=>{ const t=addTa('Oi! [horarios]. Posso confirmar? 💛'); t.focus(); t.select(); };
   m.appendChild(addBtn);
+  // ===== seção 3: mensagem de ANIVERSÁRIO =====
+  const MSG_ANIVERSARIO_DEF='Oi, [nome]! 🎉🎂\n\nHoje é dia de festa e a gente não ia deixar passar: feliz aniversário! 💛\n\nQue esse novo ciclo venha cheio de saúde, amor e conquistas — e você ainda mais linda. ✨\n\nE pra comemorar com a gente, preparamos um presente pra você:\n\n🎁 50% OFF no seu procedimento\n🎁 + 30% OFF pra você presentear uma amiga e virem juntas\n\nÉ só responder essa mensagem pra garantir. Vai ser um prazer te receber! 💛';
+  m.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:18px 0 4px;padding-top:14px;border-top:1px solid var(--line)',textContent:'Mensagem de aniversário'}));
+  m.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:2px',textContent:'No dia do aniversário da cliente, manda sozinho os parabéns no horário escolhido. Use [nome] pro primeiro nome dela. Deixe os parágrafos separados pra ficar bonita.'}));
+  const anivOn=cfg.aniversario_auto!==false;
+  const ligaA=document.createElement('input');ligaA.type='checkbox';ligaA.checked=anivOn;ligaA.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
+  const llA=EL('label');llA.style.cssText='display:flex;align-items:center;gap:8px;font-weight:700;margin:8px 0 2px';llA.appendChild(ligaA);llA.appendChild(document.createTextNode('Ligada'));m.appendChild(llA);
+  const horaA=inp('number',cfg.aniversario_hora!=null?cfg.aniversario_hora:8);horaA.min=0;horaA.max=23;
+  m.appendChild(field('Horário de envio (0-23h)',horaA));
+  const taAniv=document.createElement('textarea');taAniv.rows=10;taAniv.value=cfg.aniversario_msg||MSG_ANIVERSARIO_DEF;taAniv.style.cssText='width:100%;padding:11px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:7px;resize:vertical;font-size:14px;line-height:1.5';
+  m.appendChild(field('A mensagem ([nome] = primeiro nome da cliente)',taAniv));
   const act=EL('div','mactions');
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{ save.textContent='Salvando…';
     const novas=tas.map(t=>t.value.trim()).filter(Boolean);
-    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF),msg_agend_remarcado:(taRem.value.trim()||MSG_AGEND_REMARCADO_DEF)};
+    const upd={confirmacao_auto:liga.checked,confirmacao_hora:Math.max(0,Math.min(23,Number(hora.value)||21)),confirmacao_intervalo_min:Math.max(1,Number(inter.value)||3),confirmacao_msgs:(novas.length?novas:MSGS_CONFIRMA_DEFAULT),msg_agend_link:(taLink.value.trim()||MSG_AGEND_LINK_DEF),msg_agend_hora:(taHora.value.trim()||MSG_AGEND_HORA_DEF),msg_agend_mais:(taMais.value.trim()||MSG_AGEND_MAIS_DEF),msg_agend_remarcado:(taRem.value.trim()||MSG_AGEND_REMARCADO_DEF),aniversario_auto:ligaA.checked,aniversario_hora:Math.max(0,Math.min(23,Number(horaA.value)||8)),aniversario_msg:(taAniv.value.trim()||MSG_ANIVERSARIO_DEF)};
     S.config=Object.assign({},S.config,upd);
     try{ await sb.from('studio_config').update(upd).eq('id',1); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); render();
