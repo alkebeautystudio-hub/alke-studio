@@ -2560,6 +2560,7 @@ async function threadView(telefone, opts){
   function menuFor(mm){ const mine=mm.direcao==='out'; const isTxt=!MIDIAS.includes(mm.tipo)&&mm.tipo!=='deleted';
     actionSheet((card,close)=>{
       sheetItem(card,'↩  Responder',()=>{close();replyTo=mm;renderReplyBar();const t=wrap.querySelector('textarea');if(t)t.focus();});
+      if(mine) sheetItem(card,'ⓘ  Dados',()=>{close();dadosMensagem(mm);});
       if(isTxt&&mm.texto) sheetItem(card,'⧉  Copiar',()=>{close();try{navigator.clipboard.writeText(mm.texto);}catch(_){}});
       sheetItem(card,'➦  Encaminhar',()=>{close();forwardPicker(mm);});
       if(mine&&isTxt&&mm.wa_id) sheetItem(card,'✎  Editar',()=>{close();editMsg(mm);});
@@ -2590,6 +2591,30 @@ async function threadView(telefone, opts){
   }
   async function apagarPraMim(mm){ try{await sb.from('mensagens').update({oculta:true}).eq('id',mm.id);}catch(_){} await loadMsgs(); }
   async function apagarPraTodos(mm){ if(!mm.wa_id){alert('Essa mensagem não pode ser apagada para todos.');return;} const r=await fzapCall('deletemsg',{phone:tel,id:mm.wa_id}); await loadMsgs(); if(!(r&&r.ok))alert('Não consegui apagar no WhatsApp (precisa estar conectado).'); }
+  function dadosMensagem(mm){
+    const st=mm.status||1;
+    const m=EL('div','modal');m.style.maxWidth='370px';
+    m.appendChild(EL('h3',null,'Dados da mensagem'));
+    const prev=EL('div');prev.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 13px;font-size:14px;line-height:1.35;margin-bottom:14px;max-height:120px;overflow:auto;white-space:pre-wrap;word-break:break-word';
+    prev.textContent=(mm.texto&&mm.texto[0]!=='[')?mm.texto:(midiaLabel(mm.tipo,mm.texto)||'Mídia');
+    m.appendChild(prev);
+    const quando=mm.criado_em?(new Date(mm.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'})+' · '+hhmm(new Date(mm.criado_em))):'';
+    const grp=EL('div');grp.style.cssText='border:1px solid var(--line);border-radius:12px;overflow:hidden';
+    const linha=(check,color,label,sub,time)=>{ const r=EL('div');r.style.cssText='display:flex;align-items:center;gap:12px;padding:14px 15px;border-bottom:1px solid var(--line)';
+      const tk=EL('span');tk.textContent=check;tk.style.cssText='font-weight:800;font-size:15px;color:'+color+';flex:0 0 auto;min-width:24px';
+      const box=EL('div');box.style.cssText='flex:1;min-width:0';
+      box.appendChild(Object.assign(EL('div'),{textContent:label,style:'font-size:14.5px;font-weight:600'}));
+      if(sub)box.appendChild(Object.assign(EL('div','muted'),{textContent:sub,style:'font-size:12px;margin-top:1px'}));
+      const tm=EL('span','muted');tm.style.cssText='font-size:12.5px;flex:0 0 auto';tm.textContent=time||'';
+      r.appendChild(tk);r.appendChild(box);r.appendChild(tm);grp.appendChild(r);return r;
+    };
+    linha('✓✓', st>=3?'#34B7F1':'var(--line2)', st>=3?'Lida':'Ainda não lida', st>=3?'A cliente visualizou':'A cliente ainda não abriu', '');
+    linha('✓✓', st>=2?'var(--muted)':'var(--line2)', st>=2?'Entregue':'Ainda não entregue', st>=2?'Chegou no WhatsApp dela':'Ainda não chegou no aparelho dela', '');
+    const last=linha('✓', 'var(--muted)', 'Enviada', 'Saiu daqui do sistema', quando); last.style.borderBottom='none';
+    m.appendChild(grp);
+    const act=EL('div','mactions');const cl=EL('button','btn','Fechar');cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
+    const ov=overlay(m);
+  }
   const foot=EL('div','wafoot');
   const prov=()=>(S.me&&S.me.nome)||null;
   const fileToData=(file)=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file);});
