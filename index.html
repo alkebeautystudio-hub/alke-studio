@@ -1523,7 +1523,7 @@ function aniversariantesPanel(){
       left.appendChild(Object.assign(EL('div'),{textContent:(b.today?'🎂 hoje · ':'dia '+String(b.dia).padStart(2,'0')+' · ')+(l.nome||'—'),style:'font-weight:'+(b.today?'700':'600')+';font-size:13px'}));
       if(b.age)left.appendChild(Object.assign(EL('div','muted'),{textContent:'faz '+b.age+' anos',style:'font-size:11.5px'}));
       row.appendChild(left);
-      if(l.telefone){const a=EL('a','lk','Parabenizar');a.href=waLink(l.telefone);a.target='_blank';a.rel='noopener';row.appendChild(a);}
+      if(l.telefone){const a=EL('button',null,'Parabenizar 💬');a.style.cssText='background:none;border:none;color:var(--gold);font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit';a.onclick=(e)=>{e.stopPropagation();S.convSel=l.telefone;S.tab='conversas';renderShell();render();};row.appendChild(a);}
       col.appendChild(row);
     });
     return col;
@@ -2175,7 +2175,7 @@ function viewMeta(){
 // ---------- ANIVERSÁRIOS ----------
 function viewAniversarios(){
   const w=EL('div'); w.appendChild(pageHead('Aniversários', new Date().toLocaleDateString('pt-BR',{month:'long',year:'numeric'})));
-  w.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:4px',textContent:'Mês, semana e dia. Toque num nome pra abrir a cliente, ou em Parabenizar pra chamar no WhatsApp.'}));
+  w.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:4px',textContent:'Mês, semana e dia. Toque num nome pra abrir a cliente, ou em Parabenizar pra abrir a conversa dela aqui.'}));
   w.appendChild(aniversariantesPanel());
   return w;
 }
@@ -2699,7 +2699,7 @@ function openCliente(c){
     tx.appendChild(Object.assign(EL('div'),{textContent:'Nascimento: '+String(bd.dia).padStart(2,'0')+' de '+new Date(2000,bd.mes,1).toLocaleDateString('pt-BR',{month:'long'}),style:'font-weight:700'}));
     tx.appendChild(Object.assign(EL('div','muted'),{textContent:(bd.today?'E hoje! 🎉':(bd.daysTo===1?'amanha':'em '+bd.daysTo+' dias'))+(bd.age?' · faz '+bd.age+' anos':''),style:'font-size:12.5px'}));
     bb.appendChild(tx);
-    if(c.telefone){const a=EL('a','lk','Parabenizar');a.href=waLink(c.telefone);a.target='_blank';a.rel='noopener';a.style.marginLeft='auto';bb.appendChild(a);}
+    if(c.telefone){const a=EL('button',null,'Parabenizar 💬');a.style.cssText='margin-left:auto;background:none;border:none;color:var(--gold);font-weight:700;font-size:13px;cursor:pointer;font-family:inherit';a.onclick=()=>{ov.remove();S.convSel=c.telefone;S.tab='conversas';renderShell();render();};bb.appendChild(a);}
     m.appendChild(bb);
   }
   const ids=c.leads.map(l=>l.id);
