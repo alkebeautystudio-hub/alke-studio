@@ -732,9 +732,9 @@ function openFunilFiltros(){
   act.appendChild(limpar);act.appendChild(ver);m.appendChild(act);
   const ov=overlay(m);
 }
-// cliente que fez procedimento, sem retorno marcado: amarelo 10-19 dias, vermelho 20+ dias sem ir ao estúdio
+// cliente que fez procedimento, sem retorno marcado: amarelo 10-19 dias, vermelho 20+ dias sem ir ao Studio
 function atencaoBucket(l){ if(l.etapa==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); if(d>=20)return 'vermelho'; if(d>=10)return 'amarelo'; } return null; }
-// marco de dias sem ir ao estúdio: 10,15,20,25,30 (0 = sem alerta)
+// marco de dias sem ir ao Studio: 10,15,20,25,30 (0 = sem alerta)
 function marcoSemIr(l){ if(l.etapa==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); if(d>=30)return 30; if(d>=25)return 25; if(d>=20)return 20; if(d>=15)return 15; if(d>=10)return 10; } return 0; }
 function leadAlert(l){
   if(l.etapa==='retorno' && l.retorno){const dd=Math.ceil((new Date(l.retorno+'T00:00:00')-new Date())/864e5); if(dd<=0)return{cls:'al',txt:'retorno atrasado'}; if(dd<=7)return{cls:'wn',txt:'retorno em '+dd+'d'};}
@@ -801,7 +801,7 @@ function viewFunil(){
     let cfg;
     if(S.funilFiltro==='reativar') cfg={list:reativar.slice().sort((a,b)=>diasSemResposta(b)-diasSemResposta(a)),title:'Follow-up — reativar',desc:'Tiveram 1º contato, nunca agendaram e sumiram · mais dias sem resposta no topo.'};
     else if(S.funilFiltro==='agendados') cfg={list:agendados.slice().sort((a,b)=>(a.proxima_acao_em||a.atualizado_em||'9999').localeCompare(b.proxima_acao_em||b.atualizado_em||'9999')),title:'Agendados',desc:'Todas as clientes com atendimento marcado · mais próximas no topo.'};
-    else { const m=+S.funilFiltro.slice(1); cfg={list:byMarco[m].slice().sort((a,b)=>diasDesdeVisita(b)-diasDesdeVisita(a)),title:m+' dias sem ir ao estúdio',desc:'Já fizeram procedimento, sem retorno marcado, há '+(m>=30?'30 dias ou mais':(m+' a '+(m+4)+' dias'))+' sem comparecer.'}; }
+    else { const m=+S.funilFiltro.slice(1); cfg={list:byMarco[m].slice().sort((a,b)=>diasDesdeVisita(b)-diasDesdeVisita(a)),title:m+' dias sem ir ao Studio',desc:'Já fizeram procedimento, sem retorno marcado, há '+(m>=30?'30 dias ou mais':(m+' a '+(m+4)+' dias'))+' sem comparecer.'}; }
     const hd=EL('div');hd.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:10px';
     hd.appendChild(Object.assign(EL('div'),{textContent:cfg.title+' ('+cfg.list.length+')',style:'font-weight:800;font-size:17px'}));
     const volta=EL('button','btn ghost sm','Ver funil');volta.onclick=()=>{S.funilFiltro=null;render();};hd.appendChild(volta);
@@ -1066,7 +1066,7 @@ function openLead(id){
   // link de cadastro pra copiar e mandar (só quando ela ainda não completou)
   if(telK && !(l.cadastro_completo || temCadastroBasico(l))){
     const lb=EL('button','btn ghost sm','📋 Copiar link de cadastro');lb.style.cssText='width:100%;margin-bottom:12px';
-    lb.onclick=async()=>{ const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+telK.replace(/^55/,'');
+    lb.onclick=async()=>{ const link='https://alkebeautystudio-hub.github.io/alke-Studio/cadastro.html?tel=55'+telK.replace(/^55/,'');
       try{ await navigator.clipboard.writeText(link); lb.textContent='✓ Link copiado!'; }
       catch(_){ const t=document.createElement('textarea');t.value=link;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.focus();t.select();try{document.execCommand('copy');lb.textContent='✓ Link copiado!';}catch(e){lb.textContent='Copie à mão';}document.body.removeChild(t); }
       setTimeout(()=>{lb.textContent='📋 Copiar link de cadastro';},2000); };
@@ -1288,7 +1288,7 @@ function viewFinanceiro(){
     const cell=(lb,vl,strong)=>{const d=EL('div');d.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px';d.appendChild(Object.assign(EL('div','muted'),{textContent:lb,style:'font-size:11.5px'}));d.appendChild(Object.assign(EL('div'),{textContent:vl,style:'font-weight:800;margin-top:3px;font-size:'+(strong?'18px':'15px')+(strong?';color:var(--gold)':'')}));return d;};
     grid.appendChild(cell('Bruto (fez)',fmt(bruto)));
     grid.appendChild(cell('% recolhida',pct+'%'));
-    grid.appendChild(cell('Recolhido (studio)',fmt(recolhido)));
+    grid.appendChild(cell('Recolhido (Studio)',fmt(recolhido)));
     grid.appendChild(cell('Comissão dela',fmt(comissao)));
     if(salario>0) grid.appendChild(cell('Salário fixo',fmt(salario)));
     grid.appendChild(cell(salario>0?'Total a pagar':'Fica pra ela',fmt(dela),true));
@@ -1302,8 +1302,8 @@ function viewFinanceiro(){
     pan.appendChild(foot);
     w.appendChild(pan);
   });
-  // ===== gestão do estúdio: fixos, gastos variáveis e acerto entre as sócias =====
-  w.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:22px 0 2px',textContent:'Contas do estúdio'}));
+  // ===== gestão do Studio: fixos, gastos variáveis e acerto entre as sócias =====
+  w.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:22px 0 2px',textContent:'Contas do Studio'}));
   w.appendChild(custosFixosPanel());
   // metade dos fixos por sócia
   (function(){ const soc=S.pros.filter(x=>x.socia); if(soc.length!==2)return;
@@ -1341,15 +1341,20 @@ function viewPainel(){
       g.appendChild(tile('Realizados',String(r.n)));
       g.appendChild(tile('Ticket médio',fmt(r.ticket)));
       if(naoSocia){
-        g.appendChild(tile('Líquido dela ('+(100-pct)+'%)',fmt(r.fat*(1-pct/100)),'pos'));
-        g.appendChild(tile('Repasse ao studio ('+pct+'%)',fmt(r.fat*pct/100),'neg'));
-        g.appendChild(tile('Custo material',fmt(r.custo),'neg'));
+        const liq=r.fat*(1-pct/100);
+        const sal=(Number(pro.salario_fixo)||0)*Math.max(1,mesesNoRange().size);
+        const elaPagaMat=!pro.material_studio; const matDela=elaPagaMat?r.custo:0;
+        g.appendChild(tile('Líquido dela ('+(100-pct)+'%)',fmt(liq),'pos'));
+        if(sal>0) g.appendChild(tile('Salário fixo',fmt(sal),'pos'));
+        g.appendChild(tile(elaPagaMat?'Material (por conta dela)':'Material (por conta do Studio)',fmt(r.custo),'neg'));
+        g.appendChild(tile('Fica pra ela',fmt(liq+sal-matDela),'pos'));
+        g.appendChild(tile('Repasse ao Studio ('+pct+'%)',fmt(r.fat*pct/100),'neg'));
       } else {
         g.appendChild(tile('Custo material',fmt(r.custo),'neg'));
         const lucroServ=r.fat-r.custo;
         g.appendChild(tile('Lucro dos serviços dela',fmt(lucroServ),'pos'));
-        const metEst=caixa().lucro/2; // metade do lucro do estúdio (das profissionais)
-        g.appendChild(tile('Parte do estúdio (½)',fmt(metEst),metEst>=0?'pos':'neg'));
+        const metEst=caixa().lucro/2; // metade do lucro do Studio (das profissionais)
+        g.appendChild(tile('Parte do Studio (½)',fmt(metEst),metEst>=0?'pos':'neg'));
         g.appendChild(tile('Total pra ela',fmt(lucroServ+metEst),(lucroServ+metEst)>=0?'pos':'neg'));
       }
       const tx=taxas(S.dashPro);
@@ -1360,15 +1365,15 @@ function viewPainel(){
       w.appendChild(historicoPanel(S.dashPro,{bruto:true,pct:naoSocia?pct:0}));
       return w;
     }
-    // GERAL — completo (caixa/despesas/estúdio) só pro ADMIN; sócia vê só a soma das profissionais
+    // GERAL — completo (caixa/despesas/Studio) só pro ADMIN; sócia vê só a soma das profissionais
     if(isAdmin()){
       let fatT=0; vendasMes().forEach(a=>fatT+=valorAt(a)||0);
       const cx=caixa();
       const g=EL('div','grid');
-      g.appendChild(tile('Faturamento do studio',fmt(fatT)));
+      g.appendChild(tile('Faturamento do Studio',fmt(fatT)));
       g.appendChild(tile('Clientes atendidas',String(clientesDistintas(vendasMes()))));
       g.appendChild(tile('Realizados',String(vendasMes().length)));
-      g.appendChild(tile('Caixa do studio',fmt(cx.saldo),cx.saldo>=0?'pos':'neg'));
+      g.appendChild(tile('Caixa do Studio',fmt(cx.saldo),cx.saldo>=0?'pos':'neg'));
       const txG=taxas(null);
       g.appendChild(tile('Agendados',String(txG.ag)));
       g.appendChild(tile('Comparecimento',txG.base?txG.comp+'%':'—','pos'));
@@ -1384,7 +1389,7 @@ function viewPainel(){
       g.appendChild(tile('Clientes atendidas',String(cliS)));
       g.appendChild(tile('Realizados',String(nS)));
       g.appendChild(tile('Ticket médio',fmt(nS?fatS/nS:0)));
-      g.appendChild(tile('Caixa do studio',fmt(cxS.saldo),cxS.saldo>=0?'pos':'neg'));
+      g.appendChild(tile('Caixa do Studio',fmt(cxS.saldo),cxS.saldo>=0?'pos':'neg'));
       const txS=taxas(null);
       g.appendChild(tile('Agendados',String(txS.ag)));
       g.appendChild(tile('Comparecimento',txS.base?txS.comp+'%':'—','pos'));
@@ -1488,19 +1493,22 @@ function rangeBar(){
 function tile(k,v,cls){const t=EL('div','tile');t.appendChild(EL('div','k',k));t.appendChild(Object.assign(EL('div','v'+(cls?' '+cls:'')),{textContent:v}));return t}
 const prevMonth=mk=>{let [y,m]=mk.split('-').map(Number);m--;if(m<1){m=12;y--;}return y+'-'+String(m).padStart(2,'0');};
 function caixa(){
-  // GERAL do estúdio = SÓ das profissionais (não-sócias). ENTRADA = a % que o estúdio recolhe delas; material = custo dos serviços DELAS (o das sócias é individual). SAÍDAS = material + fixos + gastos.
-  let entradas=0,material=0; vendasMes().forEach(a=>{const p=proById(a.profissional_id); if(!p.socia){ entradas+=(valorAt(a)||0)*(pctPro(p)/100); material+=custoAt(a)||0; }});
+  // GERAL do Studio = SÓ das profissionais (não-sócias). ENTRADA = a % que o Studio recolhe delas.
+  // material: só conta o das profissionais cujo material é POR CONTA DO STUDIO (material_studio=true); as que pagam o próprio não entram.
+  let entradas=0,material=0; vendasMes().forEach(a=>{const p=proById(a.profissional_id); if(!p.socia){ entradas+=(valorAt(a)||0)*(pctPro(p)/100); if(p.material_studio) material+=custoAt(a)||0; }});
   const meses=mesesNoRange();
   const fixos=(S.custosFixos||[]).filter(f=>meses.has((f.mes||'').slice(0,7))).reduce((s,f)=>s+(Number(f.valor)||0),0);
   const gastos=(S.despesas||[]).filter(d=>meses.has((d.mes||'').slice(0,7))).reduce((s,d)=>s+(Number(d.valor)||0),0);
-  const estudio=fixos+gastos; const saidas=material+estudio; const lucro=entradas-saidas;
-  return {entradas,material,fixos,gastos,estudio,saidas,lucro,saldo:lucro};
+  // salários das profissionais (não-sócias) saem do que elas geram pro Studio → abatem o lucro. × nº de meses do período.
+  const salarios=(S.pros||[]).filter(p=>!p.socia&&!p.admin).reduce((s,p)=>s+(Number(p.salario_fixo)||0),0)*Math.max(1,meses.size);
+  const estudio=fixos+gastos+salarios; const saidas=material+estudio; const lucro=entradas-saidas;
+  return {entradas,material,fixos,gastos,salarios,estudio,saidas,lucro,saldo:lucro};
 }
 function caixaPanel(){
-  const cx=caixa(); const pos=cx.lucro>=0; const p=EL('div','panel caixa'); p.appendChild(EL('h3',null,'Resumo do estúdio'));
+  const cx=caixa(); const pos=cx.lucro>=0; const p=EL('div','panel caixa'); p.appendChild(EL('h3',null,'Resumo do Studio'));
   // BANNER grande e claro: deu lucro ou prejuízo?
   const ban=EL('div');ban.style.cssText='margin-top:6px;padding:16px 18px;border-radius:14px;text-align:center;background:'+(pos?'color-mix(in srgb,var(--win) 15%,var(--surface))':'color-mix(in srgb,var(--alert) 15%,var(--surface))')+';border:1px solid '+(pos?'color-mix(in srgb,var(--win) 40%,transparent)':'color-mix(in srgb,var(--alert) 40%,transparent)');
-  ban.appendChild(Object.assign(EL('div'),{textContent:pos?'✅ O estúdio teve LUCRO':'⚠️ O estúdio teve PREJUÍZO',style:'font-size:13.5px;font-weight:800;letter-spacing:.3px;color:'+(pos?'var(--win)':'var(--alert)')}));
+  ban.appendChild(Object.assign(EL('div'),{textContent:pos?'✅ O Studio teve LUCRO':'⚠️ O Studio teve PREJUÍZO',style:'font-size:13.5px;font-weight:800;letter-spacing:.3px;color:'+(pos?'var(--win)':'var(--alert)')}));
   ban.appendChild(Object.assign(EL('div','serif'),{textContent:fmt(cx.lucro),style:'font-size:32px;font-weight:800;margin:4px 0 2px;color:'+(pos?'var(--win)':'var(--alert)')}));
   ban.appendChild(Object.assign(EL('div','muted'),{textContent:'Entrou '+fmt(cx.entradas)+' · saiu '+fmt(cx.saidas),style:'font-size:12.5px'}));
   ban.appendChild(Object.assign(EL('div'),{textContent:'Pra cada sócia: '+fmt(cx.lucro/2),style:'font-size:13.5px;font-weight:700;margin-top:6px'}));
@@ -1511,8 +1519,9 @@ function caixaPanel(){
   g.appendChild(tile('Material',fmt(cx.material),'neg'));
   g.appendChild(tile('Fixos',fmt(cx.fixos),'neg'));
   g.appendChild(tile('Gastos',fmt(cx.gastos),'neg'));
+  if(cx.salarios>0) g.appendChild(tile('Salários',fmt(cx.salarios),'neg'));
   p.appendChild(g);
-  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:11.5px',textContent:'“Entrou” e “Material” contam só as profissionais (o trabalho das sócias é individual, aparece na visão de cada uma). Fixos e gastos entram cheios. Lucro = entrou − tudo que saiu.'}));
+  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:11.5px',textContent:'“Entrou” conta só as profissionais (o trabalho das sócias é individual, aparece na visão de cada uma). “Material” conta só o das profissionais cujo material é por conta do Studio. Fixos, gastos e salários entram cheios. Lucro = entrou − tudo que saiu.'}));
   return p;
 }
 function despesasPanel(){
@@ -1791,7 +1800,7 @@ function openConfigConfirma(){
   const m=EL('div','modal big'); m.appendChild(EL('h3',null,'Mensagens automáticas'));
   m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:'Edite aqui e já passa a valer — não precisa pedir pra ninguém.'}));
   // link de cadastro genérico pra copiar e mandar
-  const linkCad='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html';
+  const linkCad='https://alkebeautystudio-hub.github.io/alke-Studio/cadastro.html';
   const lr=EL('div');lr.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap';
   const lrL=EL('div');lrL.style.cssText='flex:1;min-width:0';
   lrL.appendChild(Object.assign(EL('div'),{textContent:'Link de cadastro',style:'font-weight:700;font-size:13px'}));
@@ -2075,10 +2084,10 @@ function openAgendamento(ag,prefill){
     }
     const inicio=new Date(data.value+'T'+hora.value+':00');
     const fim=new Date(inicio.getTime()+durMin*60000);
-    // estúdio não abre domingo (0) nem segunda (1) — pergunta antes de agendar mesmo assim
+    // Studio não abre domingo (0) nem segunda (1) — pergunta antes de agendar mesmo assim
     const wd=inicio.getDay();
     if((wd===0||wd===1) && !confirmedDay){
-      warn.innerHTML='⚠️ O estúdio normalmente não abre '+(wd===0?'<b>domingo</b>':'<b>segunda</b>')+'. Agendar mesmo assim?';
+      warn.innerHTML='⚠️ O Studio normalmente não abre '+(wd===0?'<b>domingo</b>':'<b>segunda</b>')+'. Agendar mesmo assim?';
       warn.style.color='var(--warn)'; confirmedDay=true; save.textContent='Agendar mesmo assim'; return;
     }
     const conf=S.agendamentos.find(a=>a.profissional_id===proId && (!ag||a.id!==ag.id) && a.status!=='cancelado' && a.inicio && (new Date(a.inicio)<fim) && (new Date(a.fim||a.inicio)>inicio));
@@ -2287,11 +2296,11 @@ function viewMeta(){
       g.appendChild(tile('Gasto no tráfego',fmt(t.gasto)));
       g.appendChild(tile('Alcance',nMil(t.alcance)));
       g.appendChild(tile('Conversas iniciadas',nMil(t.conv)));
-      g.appendChild(tile('Faturamento do studio',fmt(fat),'pos'));
+      g.appendChild(tile('Faturamento do Studio',fmt(fat),'pos'));
       summary.appendChild(g);
       const roas=t.gasto>0?(fat/t.gasto):0;
       const rb=EL('div'); rb.style.cssText='margin:12px 0 0;padding:13px 15px;border-radius:12px;background:var(--goldsoft);font-size:14px;line-height:1.5';
-      rb.innerHTML='Gasto <b>'+fmt(t.gasto)+'</b> e faturamento do studio <b>'+fmt(fat)+'</b> no período.'+(t.gasto>0?(' Pra cada R$1 no tráfego, <b>'+roas.toFixed(1).replace('.',',')+'x</b> de volta.'):'');
+      rb.innerHTML='Gasto <b>'+fmt(t.gasto)+'</b> e faturamento do Studio <b>'+fmt(fat)+'</b> no período.'+(t.gasto>0?(' Pra cada R$1 no tráfego, <b>'+roas.toFixed(1).replace('.',',')+'x</b> de volta.'):'');
       summary.appendChild(rb);
       // Seguidores (digitado do Meta) + custo por seguidor (o Meta não entrega isso pela API)
       const seg=Number(S.config.ig_seguidores)||0;
@@ -2375,7 +2384,7 @@ function viewAniversarios(){
 async function fzapCall(action,extra){ try{ const {data}=await sb.functions.invoke('fzap-api',{body:Object.assign({action},extra||{})}); return data||{}; }catch(e){ return {error:String(e)}; } }
 // ao agendar, manda o link de cadastro no WhatsApp (uma vez por cliente, se ainda não completou)
 function temCadastroBasico(l){ const nomeOk=l.nome && !/^Cliente \d{4}$/.test(l.nome) && l.nome.trim().length>=2; return !!(nomeOk && l.telefone && l.nascimento); }
-const MSG_AGEND_LINK_DEF='Seu horário de [servico] está agendado para [data] às [hora] com a [profissional].\n\nPara concluir e garantir as condições exclusivas do nosso estúdio, preencha aqui:\n[link]';
+const MSG_AGEND_LINK_DEF='Seu horário de [servico] está agendado para [data] às [hora] com a [profissional].\n\nPara concluir e garantir as condições exclusivas do nosso Studio, preencha aqui:\n[link]';
 const MSG_AGEND_HORA_DEF='Seu horário de [servico] está agendado para [data] às [hora] com a [profissional]. 💛';
 const MSG_AGEND_MAIS_DEF='Você marcou mais um horário! 💛 Fica também o de [servico], [data] às [hora] com a [profissional].';
 const MSG_AGEND_REMARCADO_DEF='Seu horário de [servico] foi remarcado para [data] às [hora] com a [profissional]. 💛';
@@ -2395,7 +2404,7 @@ async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
   // mensagem de agendamento leva DATA + hora (pode ser outro dia / lá na frente) + profissional
   let dataStr='',horaStr=''; try{ if(inicioISO){ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt); } } }catch(_){}
   if(!dataStr) return; // sem data válida, não manda
-  const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+tel.replace(/^55/,'');
+  const link='https://alkebeautystudio-hub.github.io/alke-Studio/cadastro.html?tel=55'+tel.replace(/^55/,'');
   const cfg=S.config||{};
   const fill=(t)=>String(t||'').replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servi[cç]o\]/gi,svNome||'').replace(/\[link\]/gi,link);
   const temCad = l.cadastro_completo || temCadastroBasico(l);
@@ -2950,7 +2959,7 @@ function bindKeyboard(node){
 async function openConectarWhats(){
   const m=EL('div','modal'); m.appendChild(EL('h3',null,'📱 Conectar WhatsApp'));
   const info=EL('div'); info.style.cssText='text-align:center;padding:8px;min-height:240px;display:flex;align-items:center;justify-content:center;flex-direction:column'; info.textContent='Carregando QR Code…'; m.appendChild(info);
-  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12.5px;text-align:center',textContent:'No celular do studio: WhatsApp → Aparelhos conectados → Conectar um aparelho → escaneie o código.'}));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12.5px;text-align:center',textContent:'No celular do Studio: WhatsApp → Aparelhos conectados → Conectar um aparelho → escaneie o código.'}));
   const ov=overlay(m);
   let qt=null, pt=null; const stop=()=>{if(qt)clearInterval(qt);if(pt)clearInterval(pt);};
   const conectado=()=>{ info.innerHTML=''; info.appendChild(Object.assign(EL('div'),{textContent:'✅ Conectado!',style:'font-size:22px;font-weight:700;color:var(--win)'})); stop(); setTimeout(()=>{ov.remove();render();},1400); };
@@ -3162,7 +3171,7 @@ function viewEquipe(){
     const mid=EL('div','kmid');
     const papelTxt=p.admin?'Admin':(p.socia?'Sócia':(p.atendente?'Atendente':'Profissional'));
     mid.appendChild(Object.assign(EL('div','kname'),{textContent:p.nome||'Sem nome'}));
-    const sub=[papelTxt, p.user_id?'login criado':(p.email?'só e-mail':'sem acesso')]; if(!p.admin&&!p.socia&&!p.atendente&&p.percentual!=null)sub.push(p.percentual+'% studio');
+    const sub=[papelTxt, p.user_id?'login criado':(p.email?'só e-mail':'sem acesso')]; if(!p.admin&&!p.socia&&!p.atendente&&p.percentual!=null)sub.push(p.percentual+'% Studio');
     mid.appendChild(Object.assign(EL('div','ksub'),{textContent:sub.join(' · ')}));
     row.appendChild(mid);
     const chev=EL('span','kchev');chev.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';row.appendChild(chev);
@@ -3192,13 +3201,16 @@ function openEditarProfissional(p){
   const extra=EL('div');
   const pctInp=inp('number',p.percentual!=null?p.percentual:30);
   const salInp=inp('number',p.salario_fixo!=null?p.salario_fixo:0);
+  const matChk=document.createElement('input');matChk.type='checkbox';matChk.checked=!!p.material_studio;matChk.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
   const permState=Object.assign({funil:true,servicos:false,conversas:false}, p.permissoes||{});
   const buildExtra=()=>{ extra.innerHTML='';
     if(papel.value==='atendente'){ extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px',textContent:'A atendente acessa só: Agenda, Conversas (WhatsApp) e Clientes. Sem dashboard, financeiro nem equipe.'})); return; }
     if(papel.value!=='prof')return;
-    extra.appendChild(field('% que fica pro studio (ela vê o valor já limpo)',pctInp));
+    extra.appendChild(field('% que fica pro Studio (ela vê o valor já limpo)',pctInp));
     extra.appendChild(field('Salário fixo mensal (R$) — opcional',salInp));
     extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:-4px 0 6px',textContent:'Se tiver salário, ela recebe o fixo + a comissão (o que sobra da %). Deixe 0 se não tem fixo.'}));
+    const matLab=EL('label');matLab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:8px 0;margin-top:2px';matLab.appendChild(matChk);matLab.appendChild(document.createTextNode('O Studio paga o material dela'));extra.appendChild(matLab);
+    extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:11.5px;margin:-4px 0 6px',textContent:'Marcado = o custo do material entra como custo do Studio. Desmarcado (padrão) = ela paga o próprio material (sai do que ela recebe).'}));
     const pw=EL('div');pw.style.cssText='margin-top:4px';pw.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:3px',textContent:'Pode acessar:'}));
     [['funil','Funil de vendas'],['servicos','Serviços (ver catálogo, sem preço)'],['conversas','Conversas (WhatsApp)']].forEach(([k,l])=>{
       const lab=EL('label');lab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:6px 0';
@@ -3236,7 +3248,7 @@ function openEditarProfissional(p){
   save.onclick=async()=>{ save.textContent='Salvando…';
     const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',atendente:papel.value==='atendente',telefone:telInp.value.trim()||null,nascimento:nascISO,email:emInp.value.trim()||null};
     if(papel.value==='atendente') upd.presta_servico=false;
-    if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.salario_fixo=Number(salInp.value)||0; upd.permissoes=permState; }
+    if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.salario_fixo=Number(salInp.value)||0; upd.material_studio=matChk.checked; upd.permissoes=permState; }
     try{ await sb.from('profissionais').update(upd).eq('id',p.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); await loadAll(); render();
   };
@@ -3263,7 +3275,7 @@ function loginModal(p,mode){
     await loadAll();
     if(mode==='create'){
       // mostra as credenciais prontas pra copiar e mandar pra profissional
-      const link='https://alkebeautystudio-hub.github.io/alke-studio/';
+      const link='https://alkebeautystudio-hub.github.io/alke-Studio/';
       const mailv=email.value.trim(), senhav=pw.value;
       m.innerHTML='';
       m.appendChild(EL('h3',null,'Login criado ✓'));
