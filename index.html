@@ -539,10 +539,10 @@ const canTab=key=>{ if(isAdmin()||isSocia())return true; if(isAtendente())return
 const valorMostra=a=>{const v=valorAt(a); if(v==null)return null; if(isAdmin()||isSocia())return v; return v*(1-pctPro(S.me)/100);};
 const precoDe=l=>{const p=S.precos[l.servico_id];return p?Number(p.preco):null};
 const custoDe=l=>{const p=S.precos[l.servico_id];return p?Number(p.custo):0};
-const valorFinal=l=>{const pr=precoDe(l);return pr==null?null:pr-(Number(l.desconto)||0)};
+const valorFinal=l=>{const pr=precoDe(l);return pr==null?null:pr-(Number(l.desconto)||0)+(Number(l.acrescimo)||0)};
 // modelo: card = CLIENTE; serviços = agendamentos ligados por lead_id
 const servicosDoLead=id=>S.agendamentos.filter(a=>a.lead_id===id && a.status!=='cancelado').sort((a,b)=>new Date(b.inicio||0)-new Date(a.inicio||0));
-const valorAt=a=>{const p=S.precos[a.servico_id];return p?Number(p.preco)-(Number(a.desconto)||0):null};
+const valorAt=a=>{const p=S.precos[a.servico_id];return p?Number(p.preco)-(Number(a.desconto)||0)+(Number(a.acrescimo)||0):null};
 const custoAt=a=>{const p=S.precos[a.servico_id];return p?Number(p.custo):0};
 const statusLabel=s=>s==='realizado'?'realizado':s==='faltou'?'faltou':s==='cancelado'?'cancelado':'agendado';
 
@@ -1030,22 +1030,26 @@ async function marcarServico(agId,status,leadId,reopenLead){
   render();
   if(reopenLead && leadId) openLead(leadId); // da agenda, reopenLead=false: fica na agenda
 }
-// janelinha pra dar/editar desconto no atendimento (entra descontado no faturamento)
+// janelinha pra ajustar o valor do atendimento: desconto (tira) OU acréscimo (soma, ex: unhas quebradas, decoração)
 function openDesconto(a, leadId){
   const sv=servById(a.servico_id); const price=S.precos[a.servico_id]||{};
-  const m=EL('div','modal'); m.appendChild(EL('h3',null,'Desconto'));
-  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:(sv.nome||'Serviço')+' · preço '+fmt(price.preco||0)}));
+  const m=EL('div','modal'); m.appendChild(EL('h3',null,'Ajustar valor'));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:(sv.nome||'Serviço')+' · preço base '+fmt(price.preco||0)}));
   const di=inp('number', a.desconto||0); di.min=0;
-  m.appendChild(field('Desconto dado (R$)',di));
-  const info=EL('div');info.style.cssText='font-size:14px;font-weight:700;margin:2px 0 4px';
-  const upd=()=>{ const d=Number(di.value)||0; info.textContent='Cliente paga: '+fmt(Math.max(0,(Number(price.preco)||0)-d)); };
-  di.oninput=upd; upd(); m.appendChild(info);
+  m.appendChild(field('Desconto (tira do valor) R$',di));
+  const ai=inp('number', a.acrescimo||0); ai.min=0;
+  m.appendChild(field('Acréscimo (soma — ex: 3 unhas, decoração) R$',ai));
+  const ao=document.createElement('textarea');ao.rows=2;ao.value=a.acrescimo_obs||'';ao.placeholder='O que foi o acréscimo (ex: 3 unhas quebradas + decoração)';ao.style.cssText='width:100%;padding:10px 11px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);color:var(--ink);resize:vertical;font-size:14px';
+  m.appendChild(field('Anotação do acréscimo (opcional)',ao));
+  const info=EL('div');info.style.cssText='font-size:15px;font-weight:800;margin:2px 0 4px;color:var(--gold)';
+  const upd=()=>{ const d=Number(di.value)||0,ac=Number(ai.value)||0; info.textContent='Cliente paga: '+fmt(Math.max(0,(Number(price.preco)||0)-d+ac)); };
+  di.oninput=upd; ai.oninput=upd; upd(); m.appendChild(info);
   const act=EL('div','mactions');
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
-  save.onclick=async()=>{ save.textContent='Salvando…'; try{ await sb.from('agendamentos').update({desconto:Number(di.value)||0}).eq('id',a.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; } await loadAll(); document.querySelectorAll('.ov').forEach(o=>o.remove()); render(); if(leadId) openLead(leadId); };
+  save.onclick=async()=>{ save.textContent='Salvando…'; try{ await sb.from('agendamentos').update({desconto:Number(di.value)||0,acrescimo:Number(ai.value)||0,acrescimo_obs:ao.value.trim()||null}).eq('id',a.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; } await loadAll(); document.querySelectorAll('.ov').forEach(o=>o.remove()); render(); if(leadId) openLead(leadId); };
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
-  const ov=overlay(m); di.focus();
+  const ov=overlay(m); ai.focus();
 }
 // observação DESTE agendamento específico (ex: já pagou) — separada da obs geral da cliente
 function openObsAgendamento(a, leadId){
@@ -1078,7 +1082,7 @@ function servicosBloco(id,closer){
     const row=EL('div','svrow');
     const topr=EL('div','row spread'); const infoc=EL('div');
     infoc.appendChild(Object.assign(EL('div'),{textContent:sv.nome||(a.servico_id?'servico':'⏳ A definir'),style:'font-weight:600'}));
-    const metaTxt=[pro.nome, a.inicio?(new Date(a.inicio).toLocaleDateString('pt-BR')+' '+hhmm(new Date(a.inicio))):'', (canMoney(a.profissional_id)&&valorMostra(a)!=null)?fmt(valorMostra(a)):'', (a.desconto>0&&canMoney(a.profissional_id))?('desc '+fmt(a.desconto)):''].filter(Boolean).join(' · ');
+    const metaTxt=[pro.nome, a.inicio?(new Date(a.inicio).toLocaleDateString('pt-BR')+' '+hhmm(new Date(a.inicio))):'', (canMoney(a.profissional_id)&&valorMostra(a)!=null)?fmt(valorMostra(a)):'', (a.acrescimo>0&&canMoney(a.profissional_id))?('+'+fmt(a.acrescimo)):'', (a.desconto>0&&canMoney(a.profissional_id))?('desc '+fmt(a.desconto)):''].filter(Boolean).join(' · ');
     infoc.appendChild(Object.assign(EL('div','muted'),{textContent:metaTxt,style:'font-size:12.5px'}));
     if(a.obs)infoc.appendChild(Object.assign(EL('div'),{textContent:'📝 '+a.obs,style:'font-size:12.5px;margin-top:2px;color:var(--gold)'}));
     topr.appendChild(infoc);
@@ -1090,12 +1094,12 @@ function servicosBloco(id,closer){
       const dm=EL('button','qb','⊘ Desmarcar');dm.onclick=()=>desmarcarServico(a.id,id);
       const ed=EL('button','qb','📅 Remarcar');ed.onclick=()=>{closer();openAgendamento(a,{})};
       btns.appendChild(ok);btns.appendChild(no);btns.appendChild(dm);btns.appendChild(ed);
-      const dc=EL('button','qb','💲 '+(a.desconto>0?('Desconto: '+fmt(a.desconto)):'Dar desconto'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
+      const _adjL=[(a.acrescimo>0?'+'+fmt(a.acrescimo):''),(a.desconto>0?'−'+fmt(a.desconto):'')].filter(Boolean).join(' '); const dc=EL('button','qb','💲 '+(_adjL||'Ajustar valor'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
     } else {
       const undo=EL('button','qb','↩ Desfazer');undo.onclick=()=>marcarServico(a.id,'marcado',id);
       const ed=EL('button','qb','Editar');ed.onclick=()=>{closer();openAgendamento(a,{})};
       btns.appendChild(undo);btns.appendChild(ed);
-      const dc=EL('button','qb','💲 '+(a.desconto>0?('Desconto: '+fmt(a.desconto)):'Dar desconto'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
+      const _adjL=[(a.acrescimo>0?'+'+fmt(a.acrescimo):''),(a.desconto>0?'−'+fmt(a.desconto):'')].filter(Boolean).join(' '); const dc=EL('button','qb','💲 '+(_adjL||'Ajustar valor'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
     }
     row.appendChild(btns); sp.appendChild(row);
   });
@@ -2135,6 +2139,7 @@ function openAgendamento(ag,prefill){
   const hora=inp('time', ag?hhmm(new Date(ag.inicio)):(prefill.hora||'09:00'));
   const obs=document.createElement('textarea');obs.rows=2;obs.value=ag?(ag.obs||''):'';obs.placeholder='Observações';
   const desc=inp('number', ag?(ag.desconto||0):0);
+  const acr=inp('number', ag?(ag.acrescimo||0):0);
   const info=EL('div','muted');info.style.cssText='font-size:13px;margin:-2px 0 6px';
   const warn=EL('div');warn.style.cssText='font-size:13px;margin:4px 0';
   let confirmed=false, confirmedDay=false;
@@ -2178,6 +2183,7 @@ function openAgendamento(ag,prefill){
   m.appendChild(field('Cliente',nome)); m.appendChild(field('WhatsApp',tel)); m.appendChild(field('Serviço',serv)); m.appendChild(defBox); m.appendChild(info); refresh();
   const two=EL('div','two'); two.appendChild(field('Data',data)); two.appendChild(field('Hora',hora)); m.appendChild(two);
   m.appendChild(field('Desconto (R$), se teve',desc));
+  m.appendChild(field('Acréscimo (R$) — unhas quebradas, decoração, etc.',acr));
   m.appendChild(field('Observações',obs)); m.appendChild(warn);
   const act=EL('div','mactions');
   // (sem "Excluir" aqui — pra desmarcar/apagar um horário, usa o botão Desmarcar no card da cliente)
@@ -2207,7 +2213,7 @@ function openAgendamento(ag,prefill){
       warn.style.color='var(--warn)'; confirmed=true; save.textContent='Agendar mesmo assim'; return;
     }
     save.textContent='Salvando…';
-    const row={cliente_nome:nome.value.trim(),cliente_telefone:tel.value.trim()||null,servico_id:servId,profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),desconto:Number(desc.value)||0,obs:obs.value.trim()||null};
+    const row={cliente_nome:nome.value.trim(),cliente_telefone:tel.value.trim()||null,servico_id:servId,profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),desconto:Number(desc.value)||0,acrescimo:Number(acr.value)||0,obs:obs.value.trim()||null};
     if(!isEdit) row.status='marcado';
     // todo serviço pertence a um card de cliente — acha ou cria (sem duplicar)
     let leadId = prefill.lead_id || (isEdit?ag.lead_id:null);
