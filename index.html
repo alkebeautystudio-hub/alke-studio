@@ -120,6 +120,30 @@ button{font-family:inherit}
 .colh b{font-family:var(--disp);font-size:16px;font-weight:600}
 .pill{font-size:11px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--muted);font-variant-numeric:tabular-nums}
 .cards{display:flex;flex-direction:column;gap:9px;padding:3px 10px 13px;min-height:30px}
+/* ===== componentes estilo Kairo (listas e estatísticas) ===== */
+.kgrid{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);overflow:hidden;box-shadow:var(--shadow);margin-top:12px}
+.ktile{padding:15px 16px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ktile:nth-child(2n){border-right:none}
+.ktile:nth-last-child(-n+2){border-bottom:none}
+.kt-l{font-size:12.5px;color:var(--muted);font-weight:500}
+.kt-n{font-size:25px;font-weight:800;line-height:1.05;margin:4px 0 2px;letter-spacing:-.01em}
+.kt-s{font-size:11.5px;color:var(--muted)}
+.ksrch{position:relative;margin-top:14px}
+.ksrch input{width:100%;padding:14px 16px 14px 44px;border:1px solid var(--line2);border-radius:999px;background:var(--surface);color:var(--ink);font-size:15px;font-family:inherit}
+.ksrch .ic{position:absolute;left:16px;top:50%;transform:translateY(-50%);color:var(--muted);width:19px;height:19px;pointer-events:none}
+.ksrch .ic svg{width:19px;height:19px}
+.kcount{font-size:13.5px;color:var(--muted);font-weight:600;margin:15px 2px 9px}
+.kcount b{color:var(--ink)}
+.klist{background:var(--surface);border:1px solid var(--line);border-radius:var(--r3);box-shadow:var(--shadow);overflow:hidden}
+.krow{display:flex;align-items:center;gap:12px;padding:13px 15px;cursor:pointer;border-bottom:1px solid var(--line)}
+.krow:last-child{border-bottom:none}
+.krow:active{background:var(--surface2)}
+.kav{width:43px;height:43px;border-radius:50%;background:var(--goldsoft);color:var(--gold);font-weight:700;display:flex;align-items:center;justify-content:center;flex:0 0 auto;font-size:15px;overflow:hidden}
+.kmid{flex:1;min-width:0}
+.kname{font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ksub{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kright{text-align:right;flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:1px}
+.kchev{color:var(--line2);flex:0 0 auto;display:inline-flex}
 .card{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:var(--r2);padding:13px 14px;box-shadow:var(--shadow);cursor:pointer;transition:transform .08s,box-shadow .12s}
 .card:active{transform:scale(.99)}
 .card:hover{box-shadow:var(--shadow-hi);transform:translateY(-1px)}
@@ -2605,36 +2629,54 @@ async function openConectarWhats(){
 // ---------- CLIENTES ----------
 function viewClientes(){
   const w=EL('div'); w.appendChild(pageHead('Clientes'));
-  const search=document.createElement('input'); search.type='text'; search.placeholder='Buscar por nome ou telefone';
-  search.style.cssText='padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--surface);color:var(--ink)';
-  w.appendChild(searchBox(search,'max-width:340px;margin-top:6px'));
   const map={};
   S.leads.forEach(l=>{const key=(l.telefone||'').replace(/\D/g,'')||('n:'+(l.nome||'').toLowerCase());if(!key)return;if(!map[key])map[key]={nome:l.nome,telefone:l.telefone,nascimento:l.nascimento,email:l.email,instagram:l.instagram,origem:l.origem,leads:[]};map[key].leads.push(l);if(l.nascimento&&!map[key].nascimento)map[key].nascimento=l.nascimento;if(l.email&&!map[key].email)map[key].email=l.email;if(l.instagram&&!map[key].instagram)map[key].instagram=l.instagram;});
-  const list=EL('div','panel'); list.style.marginTop='12px';
-  const draw=()=>{
-    list.innerHTML='';
+  const clientes=Object.values(map);
+  // estatísticas (cartão 2x2 estilo Kairo)
+  const mesK=hojeBR().slice(0,7);
+  const total=clientes.length;
+  const novasMes=clientes.filter(c=>c.leads.some(l=>(l.criado_em||'').slice(0,7)===mesK)).length;
+  const atenderam=clientes.filter(c=>{const ids=c.leads.map(l=>l.id);return S.agendamentos.some(a=>ids.includes(a.lead_id)&&a.status==='realizado');}).length;
+  const pct=total?Math.round(atenderam/total*100):0;
+  const grid=EL('div','kgrid');
+  const tile=(l,n,s)=>{const t=EL('div','ktile');t.appendChild(Object.assign(EL('div','kt-l'),{textContent:l}));t.appendChild(Object.assign(EL('div','kt-n'),{textContent:n}));t.appendChild(Object.assign(EL('div','kt-s'),{textContent:s}));return t;};
+  grid.appendChild(tile('Clientes',total,'Na base'));
+  grid.appendChild(tile('Novas no mês',novasMes,'Desde o dia 1º'));
+  grid.appendChild(tile('Já atenderam',atenderam,pct+'% da base'));
+  grid.appendChild(tile('Sem atendimento',total-atenderam,'Primeira a fazer'));
+  w.appendChild(grid);
+  // busca grande arredondada
+  const sWrap=EL('div','ksrch'); const sIcon=EL('span','ic');sIcon.innerHTML=ICON.search;
+  const search=document.createElement('input');search.type='text';search.placeholder='Nome ou telefone';
+  sWrap.appendChild(search);sWrap.appendChild(sIcon);w.appendChild(sWrap);
+  const countEl=EL('div','kcount');w.appendChild(countEl);
+  const list=EL('div','klist');w.appendChild(list);
+  const inic=(nm)=>{const p=(nm||'').trim().split(/\s+/).filter(Boolean);return ((p[0]||'')[0]||'?').toUpperCase()+(p.length>1?(p[p.length-1][0]||'').toUpperCase():'');};
+  const draw=()=>{ list.innerHTML='';
     const q=search.value.trim().toLowerCase();
-    const arr=Object.values(map).filter(c=>!q||(c.nome||'').toLowerCase().includes(q)||(c.telefone||'').includes(q)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
-    if(!arr.length){list.appendChild(Object.assign(EL('div','empty'),{textContent:'Nenhuma cliente ainda.'}));return;}
-    arr.forEach(c=>{
-      const ids=c.leads.map(l=>l.id);
-      const realizados=S.agendamentos.filter(a=>ids.includes(a.lead_id)&&a.status==='realizado').length;
+    const arr=clientes.filter(c=>!q||(c.nome||'').toLowerCase().includes(q)||(c.telefone||'').includes(q)).sort((a,b)=>(a.nome||'').localeCompare(b.nome||''));
+    countEl.innerHTML='<b>'+arr.length+'</b> '+(arr.length===1?'cliente':'clientes')+' · ordem alfabética';
+    if(!arr.length){ list.appendChild(Object.assign(EL('div'),{textContent:'Nenhuma cliente ainda.',style:'padding:20px;color:var(--muted);font-size:13.5px;text-align:center'})); return; }
+    arr.forEach(c=>{ const ids=c.leads.map(l=>l.id);
+      const rz=S.agendamentos.filter(a=>ids.includes(a.lead_id)&&a.status==='realizado');
+      const ult=rz.map(a=>a.realizado_em||a.inicio).filter(Boolean).sort().pop();
       const bd=bdayInfo(c.nascimento);
-      const row=EL('div','rowline'); row.style.cursor='pointer';
-      if(bd&&bd.today){row.style.background='var(--goldsoft)';row.style.borderRadius='9px';row.style.padding='9px 10px';}
-      const left=EL('div');
-      left.appendChild(Object.assign(EL('div'),{textContent:(bd&&bd.today?'🎂 ':'')+(c.nome||'—'),style:'font-weight:600'}));
-      const sub=[c.telefone,c.nascimento?('🎂 '+brDate(c.nascimento,{day:'2-digit',month:'2-digit'})):'',c.email,c.instagram,c.origem].filter(Boolean).join(' · ');
-      left.appendChild(Object.assign(EL('div','muted'),{textContent:sub||'—',style:'font-size:12.5px'}));
-      row.appendChild(left);
-      row.appendChild(Object.assign(EL('span','muted'),{textContent:realizados+' atend.',style:'font-size:12.5px;white-space:nowrap'}));
+      const row=EL('div','krow');
+      const av=EL('div','kav');av.textContent=(bd&&bd.today)?'🎂':inic(c.nome); row.appendChild(av);
+      const mid=EL('div','kmid');
+      mid.appendChild(Object.assign(EL('div','kname'),{textContent:c.nome||'—'}));
+      mid.appendChild(Object.assign(EL('div','ksub'),{textContent:telLabel(c.telefone)||'sem número'}));
+      row.appendChild(mid);
+      const right=EL('div','kright');
+      right.appendChild(Object.assign(EL('div'),{textContent:rz.length+' atend.',style:'font-size:12.5px;font-weight:700;color:var(--gold)'}));
+      if(ult)right.appendChild(Object.assign(EL('div'),{textContent:'últ. '+brDate(String(ult).slice(0,10),{day:'2-digit',month:'2-digit'}),style:'font-size:11px;color:var(--muted)'}));
+      row.appendChild(right);
+      const chev=EL('span','kchev');chev.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';row.appendChild(chev);
       row.onclick=()=>openCliente(c);
       list.appendChild(row);
     });
   };
   search.oninput=draw; draw();
-  w.appendChild(list);
-  w.appendChild(Object.assign(EL('p','hint'),{style:'margin-top:8px',textContent:'Toque numa cliente pra ver a ficha completa e o histórico. Agrupadas por telefone (sem duplicar).'}));
   return w;
 }
 function openCliente(c){
