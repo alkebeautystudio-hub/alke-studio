@@ -1331,14 +1331,20 @@ function viewPainel(){
       g.appendChild(tile('Faltas',txG.fa+(txG.base?' · '+txG.falta+'%':''),'neg'));
       w.appendChild(g);
     } else {
-      // SÓCIA: soma só das profissionais que ela pode ver (sem caixa/despesas do estúdio)
-      const pv=S.pros.filter(p=>p.presta_servico!==false && podeVerDash(p));
+      // SÓCIA: o faturamento "dividido" = só o das PROFISSIONAIS (não-sócias). Mas ela VÊ caixa, despesas e cada profissional. Só não vê o individual da outra sócia.
+      const pv=S.pros.filter(p=>p.presta_servico!==false && !p.admin && !p.socia);
       let fatS=0,nS=0,cliS=0; pv.forEach(p=>{const r=resumo(p.id);fatS+=r.fat;nS+=r.n;cliS+=r.clientes;});
+      const cxS=caixa();
       const g=EL('div','grid');
-      g.appendChild(tile('Faturamento (profissionais)',fmt(fatS)));
+      g.appendChild(tile('Faturamento das profissionais',fmt(fatS)));
       g.appendChild(tile('Clientes atendidas',String(cliS)));
       g.appendChild(tile('Realizados',String(nS)));
       g.appendChild(tile('Ticket médio',fmt(nS?fatS/nS:0)));
+      g.appendChild(tile('Caixa do studio',fmt(cxS.saldo),cxS.saldo>=0?'pos':'neg'));
+      const txS=taxas(null);
+      g.appendChild(tile('Agendados',String(txS.ag)));
+      g.appendChild(tile('Comparecimento',txS.base?txS.comp+'%':'—','pos'));
+      g.appendChild(tile('Faltas',txS.fa+(txS.base?' · '+txS.falta+'%':''),'neg'));
       w.appendChild(g);
     }
     const pan=EL('div','panel'); pan.appendChild(EL('h3',null,'Por profissional'));
@@ -1352,7 +1358,8 @@ function viewPainel(){
       row.appendChild(rr); row.onclick=()=>{S.dashPro=p.id;render()}; pan.appendChild(row);
     });
     w.appendChild(pan);
-    if(isAdmin()){ w.appendChild(historicoPanel(null,{bruto:true})); w.appendChild(caixaPanel()); w.appendChild(despesasPanel()); }
+    if(isAdmin()) w.appendChild(historicoPanel(null,{bruto:true})); // log de vendas só pro admin (não vaza o individual da outra sócia)
+    w.appendChild(caixaPanel()); w.appendChild(despesasPanel());
     w.appendChild(aniversariantesPanel());
     return w;
   }
