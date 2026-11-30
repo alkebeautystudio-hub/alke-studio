@@ -1125,7 +1125,7 @@ function openLead(id){
   // link de cadastro pra copiar e mandar (só quando ela ainda não completou)
   if(telK && !(l.cadastro_completo || temCadastroBasico(l))){
     const lb=EL('button','btn ghost sm','📋 Copiar link de cadastro');lb.style.cssText='width:100%;margin-bottom:12px';
-    lb.onclick=async()=>{ const link='https://alkebeautystudio-hub.github.io/alke-Studio/cadastro.html?tel=55'+telK.replace(/^55/,'');
+    lb.onclick=async()=>{ const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+telK.replace(/^55/,'');
       try{ await navigator.clipboard.writeText(link); lb.textContent='✓ Link copiado!'; }
       catch(_){ const t=document.createElement('textarea');t.value=link;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.focus();t.select();try{document.execCommand('copy');lb.textContent='✓ Link copiado!';}catch(e){lb.textContent='Copie à mão';}document.body.removeChild(t); }
       setTimeout(()=>{lb.textContent='📋 Copiar link de cadastro';},2000); };
@@ -1910,7 +1910,7 @@ function openConfigConfirma(){
   const m=EL('div','modal big'); m.appendChild(EL('h3',null,'Mensagens automáticas'));
   m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:'Edite aqui e já passa a valer — não precisa pedir pra ninguém.'}));
   // link de cadastro genérico pra copiar e mandar
-  const linkCad='https://alkebeautystudio-hub.github.io/alke-Studio/cadastro.html';
+  const linkCad='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html';
   const lr=EL('div');lr.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap';
   const lrL=EL('div');lrL.style.cssText='flex:1;min-width:0';
   lrL.appendChild(Object.assign(EL('div'),{textContent:'Link de cadastro',style:'font-weight:700;font-size:13px'}));
@@ -2514,7 +2514,7 @@ async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
   // mensagem de agendamento leva DATA + hora (pode ser outro dia / lá na frente) + profissional
   let dataStr='',horaStr=''; try{ if(inicioISO){ const dt=new Date(inicioISO); if(!isNaN(dt.getTime())){ dataStr=dt.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'}).replace('.',''); horaStr=hhmm(dt); } } }catch(_){}
   if(!dataStr) return; // sem data válida, não manda
-  const link='https://alkebeautystudio-hub.github.io/alke-Studio/cadastro.html?tel=55'+tel.replace(/^55/,'');
+  const link='https://alkebeautystudio-hub.github.io/alke-studio/cadastro.html?tel=55'+tel.replace(/^55/,'');
   const cfg=S.config||{};
   const fill=(t)=>String(t||'').replace(/\[data\]/gi,dataStr).replace(/\[hora\]/gi,horaStr).replace(/\[profissional\]/gi,proNome||'').replace(/\[servi[cç]o\]/gi,svNome||'').replace(/\[link\]/gi,link);
   const temCad = l.cadastro_completo || temCadastroBasico(l);
@@ -3385,7 +3385,7 @@ function loginModal(p,mode){
     await loadAll();
     if(mode==='create'){
       // mostra as credenciais prontas pra copiar e mandar pra profissional
-      const link='https://alkebeautystudio-hub.github.io/alke-Studio/';
+      const link='https://alkebeautystudio-hub.github.io/alke-studio/';
       const mailv=email.value.trim(), senhav=pw.value;
       m.innerHTML='';
       m.appendChild(EL('h3',null,'Login criado ✓'));
