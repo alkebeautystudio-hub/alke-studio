@@ -948,10 +948,10 @@ async function recomputeEtapa(leadId){
 }
 // desmarca (cancela) um serviço: sai da agenda e a cliente volta pra Em conversa
 async function desmarcarServico(agId,leadId){
-  if(!confirm('Desmarcar esse serviço? O horário sai da agenda e a cliente volta pra "Em conversa".'))return;
+  if(!await confirmar({titulo:'Desmarcar?',texto:'O horário sai da agenda e some do histórico da cliente (não fica registro). Ela volta pra "Em conversa".',ok:'Desmarcar'}))return;
   const a=S.agendamentos.find(x=>x.id===agId);
   try{if(a&&a.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:a.google_event_id}});}catch(_){}
-  await sb.from('agendamentos').update({status:'cancelado',google_event_id:null}).eq('id',agId);
+  await sb.from('agendamentos').delete().eq('id',agId);
   await loadAll();
   const rest=servicosDoLead(leadId);
   if(!rest.some(x=>x.status==='marcado'||x.status==='realizado')){ await sb.from('leads').update({etapa:'conversa',atualizado_em:new Date().toISOString()}).eq('id',leadId); }
@@ -2091,7 +2091,7 @@ function openAgendamento(ag,prefill){
   m.appendChild(field('Desconto (R$), se teve',desc));
   m.appendChild(field('Observações',obs)); m.appendChild(warn);
   const act=EL('div','mactions');
-  if(isEdit){const del=EL('button','btn ghost sm','Excluir');del.style.marginRight='auto';del.onclick=async()=>{if(!await confirmar({titulo:'Excluir agendamento?',texto:'O horário sai da agenda. Não dá pra desfazer.',ok:'Excluir'}))return;const lid=ag.lead_id;try{if(ag.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:ag.google_event_id}});}catch(_){}await sb.from('agendamentos').delete().eq('id',ag.id);ov.remove();await loadAll();if(lid){await recomputeEtapa(lid);await loadAll();}render()};act.appendChild(del);}
+  // (sem "Excluir" aqui — pra desmarcar/apagar um horário, usa o botão Desmarcar no card da cliente)
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{
