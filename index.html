@@ -504,6 +504,18 @@ async function loadAll(){
   S.repasses=(rps&&rps.data)||[];
   S.custosFixos=(fixos&&fixos.data)||[];
   S.acertos=(acs&&acs.data)||[];
+  // auto-repete os fixos do mês anterior no mês ATUAL (uma vez), pra ninguém ter que apertar botão
+  try{
+    if((isAdmin&&(isAdmin()||isSocia())) && !window._fixosCarried){
+      const cm=hojeBR().slice(0,7); const pm=prevMonth(cm);
+      const temCur=(S.custosFixos||[]).some(f=>(f.mes||'').slice(0,7)===cm);
+      const prev=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===pm);
+      if(!temCur && prev.length){ window._fixosCarried=true;
+        await sb.from('custos_fixos').insert(prev.map(f=>({descricao:f.descricao,valor:f.valor,mes:cm+'-01',pago:false})));
+        const r=await sb.from('custos_fixos').select('*'); S.custosFixos=(r&&r.data)||S.custosFixos;
+      }
+    }
+  }catch(_){}
 }
 const proById=id=>S.pros.find(p=>p.id===id)||{};
 const servById=id=>S.servicos.find(s=>s.id===id)||{};
@@ -1287,6 +1299,19 @@ function viewFinanceiro(){
     pan.appendChild(foot);
     w.appendChild(pan);
   });
+  // ===== gestão do estúdio: fixos, gastos variáveis e acerto entre as sócias =====
+  w.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:22px 0 2px',textContent:'Contas do estúdio'}));
+  w.appendChild(custosFixosPanel());
+  // metade dos fixos por sócia
+  (function(){ const soc=S.pros.filter(x=>x.socia); if(soc.length!==2)return;
+    const mref=(S.finMes||hojeBR().slice(0,7)); const totFix=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mref).reduce((s,f)=>s+(Number(f.valor)||0),0);
+    const pan=EL('div','panel'); pan.appendChild(EL('h3',null,'Fixos — metade de cada sócia'));
+    pan.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Os fixos são divididos igual (50/50). Cada sócia arca com metade.'}));
+    soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome)); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(totFix/2)})); pan.appendChild(row); });
+    w.appendChild(pan);
+  })();
+  w.appendChild(despesasPanel());
+  w.appendChild(acertoPanel());
   w.appendChild(Object.assign(EL('div'),{style:'height:40px'}));
   return w;
 }
@@ -1371,9 +1396,7 @@ function viewPainel(){
     });
     w.appendChild(pan);
     w.appendChild(caixaPanel());
-    w.appendChild(custosFixosPanel());
-    w.appendChild(despesasPanel());
-    w.appendChild(acertoPanel());
+    w.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:12.5px;text-align:center',textContent:'Pra lançar gastos, fixos e acertar entre as sócias, abra a aba Financeiro.'}));
     w.appendChild(historicoCard(null,{bruto:true}));
     return w;
   }
@@ -1387,7 +1410,7 @@ function viewPainel(){
     g.appendChild(tile('Ticket médio',fmt(r.ticket)));
     g.appendChild(tile('Lucro',fmt(r.fat-r.custo+caixa().saldo/2),'pos'));
     w.appendChild(g);
-    w.appendChild(caixaPanel()); w.appendChild(custosFixosPanel()); w.appendChild(despesasPanel()); w.appendChild(acertoPanel());
+    w.appendChild(caixaPanel());
     w.appendChild(historicoCard(S.me.id,{bruto:true}));
   } else {
     const net=r.fat*(1-pctPro(S.me)/100);
@@ -1489,8 +1512,8 @@ function despesasPanel(){
   const p=EL('div','panel'); const h=EL('div','listhead');h.appendChild(EL('h3',null,'Gastos variáveis'));
   const add=EL('button','btn ghost sm','+ Gasto');add.onclick=()=>openDespesa();h.appendChild(add);p.appendChild(h);
   p.appendChild(EL('p','muted','Gastos avulsos (fora dos fixos) que uma sócia paga do bolso. Entram no acerto aqui embaixo.'));
-  const _mr=mesesNoRange(); const mine=(S.despesas||[]).filter(d=>_mr.has((d.mes||'').slice(0,7))).sort((a,b)=>(b.id||0)-(a.id||0));
-  if(!mine.length){ p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:8px;font-size:13px',textContent:'Nenhum gasto variável no período.'})); return p; }
+  const mref=(S.finMes||hojeBR().slice(0,7)); const mine=(S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mref).sort((a,b)=>(b.id||0)-(a.id||0));
+  if(!mine.length){ p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:8px;font-size:13px',textContent:'Nenhum gasto variável nesse mês.'})); return p; }
   let tot=0;
   mine.forEach(d=>{ tot+=Number(d.valor)||0;
     const row=EL('div','rowline'); const l=EL('div');l.style.minWidth='0';
@@ -1503,7 +1526,7 @@ function despesasPanel(){
     if(isAdmin()||d.profissional_id===S.me.id){const x=EL('button','btn ghost sm','×');x.onclick=async()=>{if(!await confirmar({titulo:'Excluir gasto?',texto:'Esse gasto sai da conta. Não dá pra desfazer.',ok:'Excluir'}))return;await sb.from('despesas').delete().eq('id',d.id);await loadAll();render()};rt.appendChild(x);}
     row.appendChild(rt);p.appendChild(row);
   });
-  p.appendChild(Object.assign(EL('div'),{style:'display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--line2);font-weight:800',innerHTML:'<span>Total do período</span><span class="serif">'+fmt(tot)+'</span>'}));
+  p.appendChild(Object.assign(EL('div'),{style:'display:flex;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid var(--line2);font-weight:800',innerHTML:'<span>Total do mês</span><span class="serif">'+fmt(tot)+'</span>'}));
   return p;
 }
 async function uploadComprovante(file){ if(!file)return null; try{ const ext=((file.name||'').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg'; const path='comprovantes/'+Date.now()+'_'+Math.random().toString(36).slice(2,8)+'.'+ext; const {error}=await sb.storage.from('app').upload(path,file,{contentType:file.type||undefined,upsert:false}); if(error){alert('Não consegui subir o comprovante: '+error.message);return null;} const {data}=sb.storage.from('app').getPublicUrl(path); return (data&&data.publicUrl)||null; }catch(e){ alert('Erro ao subir o comprovante.'); return null; } }
@@ -1524,12 +1547,12 @@ function openDespesa(){
 }
 // ===== CUSTOS FIXOS (item a item, por mês, com status pago) =====
 function custosFixosPanel(){
-  const mesRef=(S.dashTo||'').slice(0,7); const mesLbl=new Date(mesRef+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+  const mesRef=(S.finMes||hojeBR().slice(0,7)); const mesLbl=new Date(mesRef+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
   const itens=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mesRef).sort((a,b)=>(a.id||0)-(b.id||0));
   const p=EL('div','panel'); const h=EL('div','listhead'); h.appendChild(EL('h3',null,'Custos fixos'));
   const add=EL('button','btn ghost sm','+ Item'); add.onclick=()=>addFixo(mesRef); h.appendChild(add); p.appendChild(h);
   p.appendChild(Object.assign(EL('div'),{innerHTML:'📅 <b style="text-transform:capitalize">'+mesLbl+'</b>',style:'background:var(--goldsoft);color:var(--gold);border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:700;display:inline-block;margin-top:2px'}));
-  p.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12px;margin-top:6px',textContent:'Esses fixos são desse mês (muda o mês no filtro de data lá em cima). Cada mês guarda seus valores — mexer num não muda os outros. Marque o que já foi pago.'}));
+  p.appendChild(Object.assign(EL('p','muted'),{style:'font-size:12px;margin-top:6px',textContent:'Fixos desse mês (use as setas ‹ › lá em cima pra trocar de mês). Cada mês guarda seus valores — mexer num não muda os outros. Marque o que já foi pago. Repetem sozinhos todo mês.'}));
   const prevMes=prevMonth(mesRef); const temPrev=(S.custosFixos||[]).some(f=>(f.mes||'').slice(0,7)===prevMes);
   if(!itens.length){
     p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:10px;font-size:13px',textContent:'Nenhum fixo nesse mês.'}));
@@ -1585,9 +1608,9 @@ function acertoPanel(){
   const ac=acertoCalc(); if(!ac) return EL('div');
   const p=EL('div','panel'); p.appendChild(EL('h3',null,'Acerto entre as sócias'));
   p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Só os gastos variáveis. Quem pagou a mais, a outra passa a metade da diferença pra ficar justo.'}));
-  const meses=mesesNoRange(); const mesPaid={}; ac.soc.forEach(s=>mesPaid[s.id]=0);
-  (S.despesas||[]).filter(d=>meses.has((d.mes||'').slice(0,7))).forEach(d=>{ if(mesPaid[d.profissional_id]!=null) mesPaid[d.profissional_id]+=Number(d.valor)||0; });
-  ac.soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome+' pagou (no período)')); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(mesPaid[s.id])})); p.appendChild(row); });
+  const mref=(S.finMes||hojeBR().slice(0,7)); const mesPaid={}; ac.soc.forEach(s=>mesPaid[s.id]=0);
+  (S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mref).forEach(d=>{ if(mesPaid[d.profissional_id]!=null) mesPaid[d.profissional_id]+=Number(d.valor)||0; });
+  ac.soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome+' pagou (no mês)')); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(mesPaid[s.id])})); p.appendChild(row); });
   const box=EL('div');box.style.cssText='margin-top:12px;padding:13px;border-radius:12px;background:var(--goldsoft);font-size:14px';
   if(ac.valor<0.01) box.innerHTML='<b>Tá tudo quite ✓</b> — ninguém deve nada.';
   else box.innerHTML='<b>'+ac.devedor.nome+'</b> passa <b class="gold">'+fmt(ac.valor)+'</b> pra <b>'+ac.credor.nome+'</b> pra ficar quite.';
