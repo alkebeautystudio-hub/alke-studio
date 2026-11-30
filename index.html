@@ -250,9 +250,9 @@ body.scroll-locked{overflow:hidden}
 .srow input{padding:6px 8px;border:1px solid var(--line2);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
 .soon{text-align:center;color:var(--muted);padding:50px 18px}
 .soon .big{font-family:var(--disp);font-size:26px;color:var(--ink);margin-bottom:6px}
-.agwrap{margin-top:14px;display:flex;overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
-.agcol{min-width:148px;flex:1;border-right:1px solid var(--line)}
-.agcol.agtime{flex:0 0 48px;min-width:48px}
+.agwrap{margin-top:12px;display:flex;overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);position:relative;-webkit-overflow-scrolling:touch}
+.agcol{min-width:112px;flex:1 1 0;border-right:1px solid var(--line)}
+.agcol.agtime{flex:0 0 46px;min-width:46px;position:sticky;left:0;z-index:3;background:var(--surface)}
 .agcol.wk{min-width:170px}
 .rangebar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 .rangebar input{padding:8px 9px;border:1px solid var(--line2);border-radius:9px;background:var(--surface);color:var(--ink);font-size:13px}
@@ -262,12 +262,28 @@ body.scroll-locked{overflow:hidden}
 .segtog button{border:none;padding:6px 14px;font-weight:600;font-size:13px;cursor:pointer;background:transparent;color:var(--muted)}
 .segtog button.on{background:var(--gold);color:#fff}
 .agcol:last-child{border-right:none}
-.agh{background:var(--surface2);border-bottom:1px solid var(--line);padding:8px 6px;text-align:center;font-weight:600;font-size:12.5px;height:38px;white-space:nowrap;overflow:hidden}
+.agh{background:var(--surface2);border-bottom:1px solid var(--line);padding:8px 6px;text-align:center;font-weight:600;font-size:12.5px;height:38px;white-space:nowrap;overflow:hidden;position:sticky;top:0;z-index:2}
+.agtime .agh{z-index:4}
 .agbody{position:relative}
 .aghour{height:54px;border-bottom:1px dashed var(--line)}
 .agtime .aglabel{height:54px;font-size:10.5px;color:var(--muted);text-align:right;padding:2px 5px;box-sizing:border-box}
 .agblk{position:absolute;left:3px;right:3px;border-radius:8px;padding:3px 7px;font-size:11.5px;line-height:1.25;overflow:hidden;cursor:pointer;color:var(--ink);border-left:3px solid var(--gold)}
 .agblk b{display:block;font-size:12px;font-weight:600}
+/* ===== visão de MÊS ===== */
+.mdow{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:5px}
+.mdow div{text-align:center;font-size:11px;font-weight:700;color:var(--muted)}
+.mgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.mcell{aspect-ratio:1/1.05;border:1px solid var(--line);border-radius:10px;background:var(--surface2);display:flex;flex-direction:column;align-items:center;padding:5px 2px 3px;position:relative;cursor:pointer}
+.mcell.out{visibility:hidden}
+.mcell.today{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.mcell.sel{background:var(--goldsoft);border-color:var(--gold)}
+.mnum{font-size:13px;font-weight:700}
+.mcnt{position:absolute;top:3px;right:5px;font-size:9.5px;font-weight:800;color:var(--gold)}
+.mdots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center;margin-top:3px}
+.mdot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.mleg{display:flex;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:11.5px;color:var(--muted)}
+.mleg span{display:inline-flex;align-items:center;gap:5px}
+.mleg .mdot{width:8px;height:8px}
 /* ====== MODAL ====== */
 .ov{position:fixed;inset:0;background:rgba(40,28,20,.5);display:grid;place-items:center;padding:16px;z-index:70;animation:ovin .16s ease;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 @keyframes ovin{from{opacity:0}to{opacity:1}}
@@ -1479,33 +1495,48 @@ function aniversariantesPanel(){
 // ---------- EQUIPE (admin) ----------
 // ---------- AGENDA ----------
 const AG0=8, AG1=22, HPX=54;
+// faixa de horas adaptável (padrão 8–20h, estende se tiver horário fora) + altura que cabe na tela (espremido mas rolável)
+function agMetrics(ags){
+  let lo=8, hi=20;
+  (ags||[]).forEach(a=>{ if(!a.inicio)return; const s=new Date(a.inicio), e=a.fim?new Date(a.fim):new Date(s.getTime()+1800000); lo=Math.min(lo,s.getHours()); hi=Math.max(hi, e.getHours()+(e.getMinutes()>0?1:0)); });
+  lo=Math.max(0,Math.min(lo,8)); hi=Math.min(24,Math.max(hi,20)); if(hi<=lo)hi=lo+1;
+  const frameH=Math.max(360, Math.min((window.innerHeight||700)-250, 640)); // altura da caixa da agenda
+  const hpx=Math.max(38, Math.min(56, Math.floor(frameH/12))); // 12h (8–20) enchem a caixa; mais que isso rola
+  return {lo,hi,hpx,frameH};
+}
 const hhmm=dt=>String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0');
 const addDays=(d,n)=>{const x=new Date(d+'T00:00:00');x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
 const mondayOf=d=>{const x=new Date(d+'T00:00:00');const wd=(x.getDay()+6)%7;x.setDate(x.getDate()-wd);return x.toISOString().slice(0,10)};
 const brDate=(d,opt)=>new Date(d+'T00:00:00').toLocaleDateString('pt-BR',opt);
 function viewAgenda(){
   const w=EL('div'); w.appendChild(pageHead('Agenda'));
-  const sem=S.agView==='semana';
-  const bar=EL('div','row'); bar.style.cssText='gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center';
-  const prev=EL('button','btn ghost sm','‹');prev.onclick=()=>{S.agDay=addDays(S.agDay,sem?-7:-1);render()};
-  const next=EL('button','btn ghost sm','›');next.onclick=()=>{S.agDay=addDays(S.agDay,sem?7:1);render()};
+  const sem=S.agView==='semana'; const mes=S.agView==='mes';
+  // LINHA 1 (ações): Dia/Semana/Mês + Travar + Agendar — ficam ACIMA, sobrando espaço pra agenda
+  const barTop=EL('div','row'); barTop.style.cssText='gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center';
+  const tog=EL('div','segtog');
+  [['dia','Dia'],['semana','Semana'],['mes','Mês']].forEach(([k,l])=>{const b=EL('button',S.agView===k?'on':'',l);b.onclick=()=>{S.agView=k;render()};tog.appendChild(b)});
+  const trava=EL('button','btn ghost sm','🔒 Travar'); trava.onclick=()=>openBloqueio(null,{});
+  const add=EL('button','btn','+ Agendar'); add.onclick=()=>openAgendamento(null,{});
+  barTop.appendChild(tog); const sp=EL('div');sp.style.marginLeft='auto';barTop.appendChild(sp); barTop.appendChild(trava); barTop.appendChild(add);
+  w.appendChild(barTop);
+  // LINHA 2 (data): ‹ data › Hoje
+  const bar=EL('div','row'); bar.style.cssText='gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center';
+  const stepPrev=mes?-30:(sem?-7:-1), stepNext=mes?30:(sem?7:1);
+  const movMes=(dir)=>{ const d=new Date(S.agDay+'T00:00:00'); d.setMonth(d.getMonth()+dir); d.setDate(Math.min(d.getDate(),new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); S.agDay=d.toISOString().slice(0,10); render(); };
+  const prev=EL('button','btn ghost sm','‹');prev.onclick=()=>{ mes?movMes(-1):(S.agDay=addDays(S.agDay,stepPrev),render()); };
+  const next=EL('button','btn ghost sm','›');next.onclick=()=>{ mes?movMes(1):(S.agDay=addDays(S.agDay,stepNext),render()); };
   const hoje=EL('button','btn ghost sm','Hoje');hoje.onclick=()=>{S.agDay=new Date().toISOString().slice(0,10);render()};
   const lab=EL('b'); lab.style.cssText='font-size:16px;min-width:170px;text-align:center;font-weight:600';
-  if(sem){const s=mondayOf(S.agDay);lab.textContent=brDate(s,{day:'2-digit',month:'short'})+' – '+brDate(addDays(s,6),{day:'2-digit',month:'short'});}
+  if(mes){lab.textContent=new Date(S.agDay+'T00:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});lab.style.textTransform='capitalize';}
+  else if(sem){const s=mondayOf(S.agDay);lab.textContent=brDate(s,{day:'2-digit',month:'short'})+' – '+brDate(addDays(s,6),{day:'2-digit',month:'short'});}
   else {lab.textContent=brDate(S.agDay,{weekday:'long',day:'2-digit',month:'long'});lab.style.textTransform='capitalize';}
-  // clicar na data abre o calendário pra pular direto pro dia (em semana, vai pra semana daquele dia)
   lab.style.cursor='pointer'; lab.title='Clique pra escolher uma data';
   const labWrap=EL('div'); labWrap.style.cssText='position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:170px';
   const picker=document.createElement('input'); picker.type='date'; picker.value=S.agDay;
   picker.style.cssText='position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0';
   picker.onchange=()=>{ if(picker.value){ S.agDay=picker.value; render(); } };
   labWrap.appendChild(lab); labWrap.appendChild(picker);
-  const tog=EL('div','segtog');
-  [['dia','Dia'],['semana','Semana']].forEach(([k,l])=>{const b=EL('button',S.agView===k?'on':'',l);b.onclick=()=>{S.agView=k;render()};tog.appendChild(b)});
-  const trava=EL('button','btn ghost','🔒 Travar'); trava.onclick=()=>openBloqueio(null,{});
-  const add=EL('button','btn','+ Agendar'); add.onclick=()=>openAgendamento(null,{});
-  [prev,labWrap,next,hoje,tog].forEach(e=>bar.appendChild(e));
-  const sp=EL('div');sp.style.marginLeft='auto';bar.appendChild(sp);bar.appendChild(trava);bar.appendChild(add);
+  [prev,labWrap,next,hoje].forEach(e=>bar.appendChild(e));
   w.appendChild(bar);
   // confirmação automática (véspera) — só admin/sócia: liga/desliga rápido + configurar
   if(isAdmin()||isSocia()){
@@ -1521,8 +1552,8 @@ function viewAgenda(){
   }
   const pros=S.pros.filter(p=>p.presta_servico!==false);
   if(!pros.length){w.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:14px',textContent:'Cadastre profissionais na aba Equipe primeiro.'}));return w;}
-  w.appendChild(sem?agWeek(pros):agDay(pros));
-  w.appendChild(Object.assign(EL('p','hint'),{style:'margin-top:8px',textContent:'Toque num horário vazio pra agendar. O sistema avisa se cair em cima de outra cliente.'}));
+  w.appendChild(mes?agMonth(pros):(sem?agWeek(pros):agDay(pros)));
+  w.appendChild(Object.assign(EL('p','hint'),{style:'margin-top:8px',textContent: mes?'Toque num dia pra ver os horários dele aqui embaixo.':'Toque num horário vazio pra agendar. O sistema avisa se cair em cima de outra cliente.'}));
   return w;
 }
 const MSGS_CONFIRMA_DEFAULT=[
@@ -1597,9 +1628,10 @@ function openConfigConfirma(){
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);
   const ov=overlay(m);
 }
-function agGridTime(){
+function agGridTime(lo,hi,hpx){
+  lo=lo!=null?lo:AG0; hi=hi!=null?hi:AG1; hpx=hpx||HPX;
   const tc=EL('div','agcol agtime'); tc.appendChild(EL('div','agh'));
-  const tb=EL('div','agbody'); for(let h=AG0;h<AG1;h++)tb.appendChild(Object.assign(EL('div','aglabel'),{textContent:String(h).padStart(2,'0')+'h'})); tc.appendChild(tb); return tc;
+  const tb=EL('div','agbody'); for(let h=lo;h<hi;h++){const el=Object.assign(EL('div','aglabel'),{textContent:String(h).padStart(2,'0')+'h'});el.style.height=hpx+'px';tb.appendChild(el);} tc.appendChild(tb); return tc;
 }
 function layoutCol(evs){
   evs.forEach(a=>{a._s=new Date(a.inicio).getTime();a._e=a.fim?new Date(a.fim).getTime():a._s+1800000});
@@ -1614,11 +1646,12 @@ function layoutCol(evs){
   }
   return evs;
 }
-function agBlock(a,narrow){
+function agBlock(a,narrow,lo,hpx){
+  lo=lo!=null?lo:AG0; hpx=hpx||HPX;
   const p=proById(a.profissional_id);const st=new Date(a.inicio),ft=a.fim?new Date(a.fim):new Date(st.getTime()+1800000);
   const blk=EL('div','agblk');
-  blk.style.top=(((st.getHours()+st.getMinutes()/60)-AG0)*HPX)+'px';
-  blk.style.height=Math.max(narrow?18:22,((ft-st)/3600000)*HPX)+'px';
+  blk.style.top=(((st.getHours()+st.getMinutes()/60)-lo)*hpx)+'px';
+  blk.style.height=Math.max(narrow?18:22,((ft-st)/3600000)*hpx)+'px';
   const total=a._total||1,lane=a._lane||0;
   blk.style.left='calc('+(lane*100/total)+'% + 2px)'; blk.style.width='calc('+(100/total)+'% - 4px)'; blk.style.right='auto';
   if(a.bloqueio){
@@ -1641,22 +1674,25 @@ function agBlock(a,narrow){
 }
 function agDay(pros){
   const dayAgs=S.agendamentos.filter(a=>a.inicio && a.inicio.slice(0,10)===S.agDay && a.status!=='cancelado');
-  const wrap=EL('div','agwrap'); wrap.appendChild(agGridTime());
+  const {lo,hi,hpx,frameH}=agMetrics(dayAgs);
+  const wrap=EL('div','agwrap'); wrap.style.height=frameH+'px'; wrap.appendChild(agGridTime(lo,hi,hpx));
   pros.forEach(p=>{
     const col=EL('div','agcol');
     const hh=EL('div','agh'); const dot=EL('span','dot');dot.style.cssText='background:'+(p.cor||'#A8823A')+';display:inline-block;margin-right:6px';hh.appendChild(dot);hh.appendChild(document.createTextNode(p.nome));col.appendChild(hh);
-    const body=EL('div','agbody'); body.style.height=((AG1-AG0)*HPX)+'px';
-    for(let h=AG0;h<AG1;h++)body.appendChild(EL('div','aghour'));
-    body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top)/HPX)*60/15)*15);openAgendamento(null,{profissional_id:p.id,hora:String(AG0+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
-    layoutCol(dayAgs.filter(a=>a.profissional_id===p.id)).forEach(a=>{const blk=agBlock(a,false);blk.onclick=ev=>{ev.stopPropagation();a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
+    const body=EL('div','agbody'); body.style.height=((hi-lo)*hpx)+'px';
+    for(let h=lo;h<hi;h++){const hr=EL('div','aghour');hr.style.height=hpx+'px';body.appendChild(hr);}
+    body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top+body.parentElement.scrollTop*0)/hpx)*60/15)*15);openAgendamento(null,{profissional_id:p.id,hora:String(lo+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
+    layoutCol(dayAgs.filter(a=>a.profissional_id===p.id)).forEach(a=>{const blk=agBlock(a,false,lo,hpx);blk.onclick=ev=>{ev.stopPropagation();a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
     col.appendChild(body); wrap.appendChild(col);
   });
   return wrap;
 }
 function agWeek(pros){
   const start=mondayOf(S.agDay); const today=new Date().toISOString().slice(0,10);
-  const wrap=EL('div','agwrap'); wrap.appendChild(agGridTime());
-  const larg=Math.max(150, pros.length*66); // coluna cresce com o nº de profissionais (3-4 no mesmo horário cabem)
+  const weekAgs=S.agendamentos.filter(a=>{ if(!a.inicio||a.status==='cancelado')return false; const d=a.inicio.slice(0,10); return d>=start && d<=addDays(start,6); });
+  const {lo,hi,hpx,frameH}=agMetrics(weekAgs);
+  const wrap=EL('div','agwrap'); wrap.style.height=frameH+'px'; wrap.appendChild(agGridTime(lo,hi,hpx));
+  const larg=Math.max(132, pros.length*58);
   for(let i=0;i<7;i++){
     const day=addDays(start,i); const col=EL('div','agcol wk'); col.style.minWidth=larg+'px';
     const hh=EL('div','agh'); if(day===today)hh.style.color='var(--gold)';
@@ -1665,13 +1701,68 @@ function agWeek(pros){
     const fechado=(dd.getDay()===0||dd.getDay()===1);
     if(fechado){ hh.style.opacity='.55'; hh.innerHTML+=' <span style="font-size:9px;font-weight:500">fechado</span>'; }
     col.appendChild(hh);
-    const body=EL('div','agbody'); body.style.height=((AG1-AG0)*HPX)+'px'; if(day===today)body.style.background='color-mix(in srgb,var(--gold) 6%,transparent)'; else if(fechado)body.style.background='repeating-linear-gradient(45deg,transparent 0 11px,color-mix(in srgb,var(--muted) 6%,transparent) 11px 22px)';
-    for(let h=AG0;h<AG1;h++)body.appendChild(EL('div','aghour'));
-    body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top)/HPX)*60/15)*15);S.agDay=day;openAgendamento(null,{hora:String(AG0+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
-    layoutCol(S.agendamentos.filter(a=>a.inicio&&a.inicio.slice(0,10)===day&&a.status!=='cancelado')).forEach(a=>{const blk=agBlock(a,true);blk.onclick=ev=>{ev.stopPropagation();S.agDay=day;a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
+    const body=EL('div','agbody'); body.style.height=((hi-lo)*hpx)+'px'; if(day===today)body.style.background='color-mix(in srgb,var(--gold) 6%,transparent)'; else if(fechado)body.style.background='repeating-linear-gradient(45deg,transparent 0 11px,color-mix(in srgb,var(--muted) 6%,transparent) 11px 22px)';
+    for(let h=lo;h<hi;h++){const hr=EL('div','aghour');hr.style.height=hpx+'px';body.appendChild(hr);}
+    body.onclick=ev=>{if(ev.target!==body)return;const r=body.getBoundingClientRect();const mins=Math.max(0,Math.round(((ev.clientY-r.top)/hpx)*60/15)*15);S.agDay=day;openAgendamento(null,{hora:String(lo+Math.floor(mins/60)).padStart(2,'0')+':'+String(mins%60).padStart(2,'0')})};
+    layoutCol(S.agendamentos.filter(a=>a.inicio&&a.inicio.slice(0,10)===day&&a.status!=='cancelado')).forEach(a=>{const blk=agBlock(a,true,lo,hpx);blk.onclick=ev=>{ev.stopPropagation();S.agDay=day;a.bloqueio?openBloqueio(a,{}):(a.lead_id?openLead(a.lead_id):openAgendamento(a,{}))};body.appendChild(blk);});
     col.appendChild(body); wrap.appendChild(col);
   }
   return wrap;
+}
+// VISÃO DE MÊS: calendário com bolinhas (quem atende) + nº de horários; toca no dia e vê o resumo embaixo, com botão pra abrir o dia
+function agMonth(pros){
+  const w=EL('div');
+  const base=new Date(S.agDay+'T00:00:00'); const yy=base.getFullYear(), mm=base.getMonth();
+  const todayISO=new Date().toISOString().slice(0,10);
+  const first=new Date(yy,mm,1).getDay(); const days=new Date(yy,mm+1,0).getDate();
+  const monthAgs={}; // iso -> [ags]
+  S.agendamentos.forEach(a=>{ if(!a.inicio||a.status==='cancelado'||a.bloqueio)return; const iso=a.inicio.slice(0,10); const d=new Date(iso+'T00:00:00'); if(d.getFullYear()===yy&&d.getMonth()===mm){ (monthAgs[iso]=monthAgs[iso]||[]).push(a); } });
+  const box=EL('div'); box.style.cssText='margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:12px';
+  const dow=EL('div','mdow'); ['D','S','T','Q','Q','S','S'].forEach(d=>dow.appendChild(Object.assign(EL('div'),{textContent:d}))); box.appendChild(dow);
+  const grid=EL('div','mgrid'); box.appendChild(grid);
+  const iso2=(d)=>yy+'-'+String(mm+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+  for(let i=0;i<first;i++){const c=EL('div','mcell out');grid.appendChild(c);}
+  const detalhe=EL('div'); detalhe.style.marginTop='14px';
+  const abrirDia=(iso)=>{
+    grid.querySelectorAll('.mcell.sel').forEach(c=>c.classList.remove('sel'));
+    const cell=grid.querySelector('[data-iso="'+iso+'"]'); if(cell)cell.classList.add('sel');
+    detalhe.innerHTML=''; const list=(monthAgs[iso]||[]).slice().sort((a,b)=>new Date(a.inicio)-new Date(b.inicio));
+    const dd=new Date(iso+'T00:00:00');
+    const head=EL('div');head.style.cssText='display:flex;align-items:center;gap:8px;margin-bottom:8px';
+    head.appendChild(Object.assign(EL('b'),{textContent:dd.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'}),style:'font-size:15px;text-transform:capitalize'}));
+    const go=EL('button','btn ghost sm','Abrir dia ›');go.style.marginLeft='auto';go.onclick=()=>{S.agDay=iso;S.agView='dia';render();};head.appendChild(go);
+    detalhe.appendChild(head);
+    if(!list.length){ detalhe.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhum horário nesse dia. Toque em "Abrir dia" pra agendar.',style:'font-size:13px'})); return; }
+    list.forEach(a=>{ const p=proById(a.profissional_id); const sv=servById(a.servico_id);
+      const r=EL('div');r.style.cssText='display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-left:3px solid '+(p.cor||'#A8823A')+';border-radius:0 10px 10px 0;margin-bottom:7px;cursor:pointer';
+      r.appendChild(Object.assign(EL('b'),{textContent:hhmm(new Date(a.inicio)),style:'font-size:14px;min-width:44px'}));
+      const mid=EL('div');mid.style.cssText='flex:1;min-width:0';
+      mid.appendChild(Object.assign(EL('div'),{textContent:a.cliente_nome||'Cliente',style:'font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
+      mid.appendChild(Object.assign(EL('div','muted'),{textContent:(sv.nome||(a.servico_id?'serviço':'⏳ A definir'))+' · '+(p.nome||''),style:'font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
+      r.appendChild(mid);
+      r.onclick=()=>{ a.lead_id?openLead(a.lead_id):openAgendamento(a,{}); };
+      detalhe.appendChild(r);
+    });
+  };
+  for(let d=1;d<=days;d++){
+    const iso=iso2(d); const list=monthAgs[iso]||[]; const c=EL('div','mcell'); c.setAttribute('data-iso',iso);
+    if(iso===todayISO)c.classList.add('today');
+    if(list.length)c.appendChild(Object.assign(EL('span','mcnt'),{textContent:list.length}));
+    c.appendChild(Object.assign(EL('div','mnum'),{textContent:d}));
+    const seen={}; const dots=EL('div','mdots');
+    list.forEach(a=>{ const p=proById(a.profissional_id); const k=a.profissional_id; if(seen[k])return; seen[k]=1; const dt=EL('span','mdot');dt.style.background=p.cor||'#A8823A';dots.appendChild(dt); });
+    c.appendChild(dots);
+    c.onclick=()=>abrirDia(iso);
+    grid.appendChild(c);
+  }
+  w.appendChild(box);
+  // legenda de profissionais
+  const leg=EL('div','mleg'); pros.forEach(p=>{ const s=EL('span'); const dt=EL('i','mdot');dt.style.background=p.cor||'#A8823A';s.appendChild(dt);s.appendChild(document.createTextNode(p.nome));leg.appendChild(s); }); w.appendChild(leg);
+  w.appendChild(detalhe);
+  // já abre o dia de hoje (ou o primeiro com horário) selecionado
+  const openInicial = (todayISO.slice(0,7)===iso2(1).slice(0,7)) ? todayISO : (Object.keys(monthAgs).sort()[0]||iso2(1));
+  abrirDia(openInicial);
+  return w;
 }
 function openAgendamento(ag,prefill){
   prefill=prefill||{}; const isEdit=!!ag;
