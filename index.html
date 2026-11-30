@@ -2233,11 +2233,16 @@ function linkify(text){
   return frag;
 }
 function buildMedia(mm,io){
-  const tp=mm.tipo, img=(tp==='image'||tp==='sticker'), size=tp==='sticker'?120:200;
+  const tp=mm.tipo, img=(tp==='image'||tp==='sticker'), isSticker=tp==='sticker';
   const wrap=EL('div');
   if(img){
-    const ph=EL('div');ph.style.cssText='min-width:140px;min-height:90px;max-width:230px;border-radius:9px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;cursor:pointer';ph.textContent=tp==='sticker'?'🩷 Figurinha':'📷 Foto';
-    ph._load=async()=>{ ph.textContent='carregando…'; const url=await resolveMedia(mm); if(!url){ph.textContent=(tp==='sticker'?'🩷 Figurinha':'📷 Foto')+' (indisponível)';return;} const im=document.createElement('img');im.src=url;im.style.cssText='max-width:230px;max-height:260px;border-radius:9px;display:block';im.style.cursor='zoom-in';im.onclick=()=>openImgModal(url);im.onerror=()=>{ph.textContent='📷 Foto (indisponível)';}; ph.replaceWith(im); };
+    const ph=EL('div');
+    if(isSticker){ ph.style.cssText='width:116px;height:116px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:26px'; ph.textContent='🩷'; }
+    else { ph.style.cssText='min-width:140px;min-height:90px;max-width:230px;border-radius:9px;background:var(--bg);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;cursor:pointer';ph.textContent='📷 Foto'; }
+    ph._load=async()=>{ if(!isSticker)ph.textContent='carregando…'; const url=await resolveMedia(mm); if(!url){ph.textContent=(isSticker?'🩷 Figurinha':'📷 Foto')+' (indisponível)';return;} const im=document.createElement('img');im.src=url;
+      if(isSticker){ im.style.cssText='width:116px;height:116px;object-fit:contain;display:block;background:transparent'; }
+      else { im.style.cssText='max-width:230px;max-height:260px;border-radius:9px;display:block;cursor:zoom-in';im.onclick=()=>openImgModal(url); }
+      im.onerror=()=>{ph.textContent=(isSticker?'🩷 Figurinha':'📷 Foto')+' (indisponível)';}; ph.replaceWith(im); };
     if(io)io.observe(ph); else setTimeout(()=>ph._load(),0);
     wrap.appendChild(ph);
   } else if(tp==='audio'||tp==='ptt'){
@@ -2305,7 +2310,9 @@ async function threadView(telefone, opts){
       const _dk=mm.criado_em?new Date(mm.criado_em).toDateString():'';
       if(_dk&&_dk!==_lastDay){ _lastDay=_dk; const dv=EL('div');dv.textContent=_diaDivisor(mm.criado_em);dv.style.cssText='align-self:center;margin:9px auto 5px;padding:3px 12px;border-radius:999px;background:var(--line);color:var(--muted);font-size:11.5px;font-weight:600';body.appendChild(dv); }
       const b=EL('div');const mine=mm.direcao==='out';const apagada=mm.apagada||mm.tipo==='deleted';
-      b.style.cssText='position:relative;max-width:76%;padding:8px 11px;border-radius:12px;font-size:14px;white-space:pre-wrap;word-break:break-word;'+(mine?'align-self:flex-end;background:color-mix(in srgb,var(--gold) 22%,var(--surface))':'align-self:flex-start;background:var(--surface);border:1px solid var(--line)');
+      const _isSticker=(mm.tipo==='sticker'&&!apagada&&(!mm.texto||mm.texto[0]==='['));
+      if(_isSticker){ b.style.cssText='position:relative;max-width:76%;padding:1px 0;background:transparent;'+(mine?'align-self:flex-end':'align-self:flex-start'); }
+      else b.style.cssText='position:relative;max-width:76%;padding:8px 11px;border-radius:12px;font-size:14px;white-space:pre-wrap;word-break:break-word;'+(mine?'align-self:flex-end;background:color-mix(in srgb,var(--gold) 22%,var(--surface))':'align-self:flex-start;background:var(--surface);border:1px solid var(--line)');
       if(apagada){ const di=EL('div');di.textContent='🚫 Mensagem apagada';di.style.cssText='font-style:italic;color:var(--muted)';b.appendChild(di); }
       else if(MIDIAS.includes(mm.tipo)){ b.appendChild(buildMedia(mm,io)); if(mm.texto&&mm.texto[0]!=='['&&mm.tipo!=='document'&&mm.tipo!=='doc'){ const cap=EL('div');cap.style.marginTop='4px';cap.appendChild(linkify(mm.texto));b.appendChild(cap); } }
       else { const ml=midiaLabel(mm.tipo,mm.texto); if(ml){const mi=EL('div');mi.textContent=ml;mi.style.cssText='font-style:italic;color:var(--muted)';b.appendChild(mi);} else b.appendChild(linkify(mm.texto||'')); }
