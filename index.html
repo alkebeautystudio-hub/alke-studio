@@ -1615,49 +1615,64 @@ function addFixo(mesRef){ const mesLbl=new Date(mesRef+'-01T12:00:00').toLocaleD
 }
 async function repetirFixos(fromMes,toMes){ const src=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===fromMes); if(!src.length)return; await sb.from('custos_fixos').insert(src.map(f=>({descricao:f.descricao,valor:f.valor,mes:toMes+'-01',pago:false}))); await loadAll(); render(); }
 // ===== ACERTO ENTRE AS SÓCIAS (só gastos variáveis; saldo acumulado; registra pagamento) =====
-function acertoCalc(){
+// acerto POR MÊS (não acumula de um mês pro outro). Calcula com os gastos daquele mês e os acertos registrados nele.
+function acertoCalc(mes){
   const soc=S.pros.filter(p=>p.socia); if(soc.length!==2) return null;
   const A=soc[0],B=soc[1]; const paid={}; soc.forEach(s=>paid[s.id]=0);
-  (S.despesas||[]).forEach(d=>{ if(paid[d.profissional_id]!=null) paid[d.profissional_id]+=Number(d.valor)||0; });
-  const P=paid[A.id]+paid[B.id]; const fair=P/2;
-  const sent={},recv={}; soc.forEach(s=>{sent[s.id]=0;recv[s.id]=0;});
-  (S.acertos||[]).forEach(ac=>{ if(sent[ac.de_pro]!=null)sent[ac.de_pro]+=Number(ac.valor)||0; if(recv[ac.para_pro]!=null)recv[ac.para_pro]+=Number(ac.valor)||0; });
-  const sur={}; soc.forEach(s=>sur[s.id]=paid[s.id]+sent[s.id]-recv[s.id]-fair);
-  const credor=sur[A.id]>=sur[B.id]?A:B; const devedor=credor.id===A.id?B:A; const valor=Math.max(0,sur[credor.id]);
-  return {soc,A,B,paid,credor,devedor,valor};
+  (S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mes).forEach(d=>{ if(paid[d.profissional_id]!=null) paid[d.profissional_id]+=Number(d.valor)||0; });
+  const diff=(paid[A.id]-paid[B.id])/2; // >0: B deve A | <0: A deve B
+  const credor = diff>=0?A:B, devedor = diff>=0?B:A; const alvo=Math.abs(diff);
+  // acertos já registrados NESSE mês (na direção devedor→credor abatem; o contrário soma)
+  let pago=0; (S.acertos||[]).filter(a=>(a.mes||'')===mes).forEach(a=>{ if(a.de_pro===devedor.id&&a.para_pro===credor.id)pago+=Number(a.valor)||0; else if(a.de_pro===credor.id&&a.para_pro===devedor.id)pago-=Number(a.valor)||0; });
+  const valor=Math.max(0, alvo-pago);
+  return {soc,A,B,paid,credor,devedor,valor,alvo,quitado:(valor<0.01),mes};
 }
 function acertoPanel(){
-  const ac=acertoCalc(); if(!ac) return EL('div');
+  const mes=(S.finMes||hojeBR().slice(0,7));
+  const ac=acertoCalc(mes); if(!ac) return EL('div');
   const p=EL('div','panel'); p.appendChild(EL('h3',null,'Acerto entre as sócias'));
-  p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Só os gastos variáveis. Quem pagou a mais, a outra passa a metade da diferença pra ficar justo.'}));
-  const mref=(S.finMes||hojeBR().slice(0,7)); const mesPaid={}; ac.soc.forEach(s=>mesPaid[s.id]=0);
-  (S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mref).forEach(d=>{ if(mesPaid[d.profissional_id]!=null) mesPaid[d.profissional_id]+=Number(d.valor)||0; });
-  ac.soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome+' pagou (no mês)')); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(mesPaid[s.id])})); p.appendChild(row); });
-  const box=EL('div');box.style.cssText='margin-top:12px;padding:13px;border-radius:12px;background:var(--goldsoft);font-size:14px';
-  if(ac.valor<0.01) box.innerHTML='<b>Tá tudo quite ✓</b> — ninguém deve nada.';
-  else box.innerHTML='<b>'+ac.devedor.nome+'</b> passa <b class="gold">'+fmt(ac.valor)+'</b> pra <b>'+ac.credor.nome+'</b> pra ficar quite.';
+  p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Só os gastos variáveis DESTE mês. Cada mês é independente — não acumula pro próximo.'}));
+  ac.soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome+' pagou')); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(ac.paid[s.id])})); p.appendChild(row); });
+  const box=EL('div');box.style.cssText='margin-top:12px;padding:13px;border-radius:12px;font-size:14px';
+  const temGasto=(ac.paid[ac.A.id]+ac.paid[ac.B.id])>0.01;
+  if(ac.alvo<0.01){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML = temGasto?'<b>✓ Tá quite nesse mês</b> — as duas gastaram igual.':'Nenhum gasto variável nesse mês.'; }
+  else if(ac.quitado){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML='<b>✓ Acertado nesse mês</b> — a dívida desse mês já foi paga.'; }
+  else { box.style.background='var(--goldsoft)'; box.innerHTML='<b>'+ac.devedor.nome+'</b> passa <b class="gold">'+fmt(ac.valor)+'</b> pra <b>'+ac.credor.nome+'</b> pra ficar quite nesse mês.'; }
   p.appendChild(box);
-  if(ac.valor>=0.01){ const b=EL('button','btn sm','Já acertamos ✓'); b.style.marginTop='10px'; b.onclick=()=>settleModal(ac); p.appendChild(b); }
-  if((S.acertos||[]).length){ const sep=EL('div','muted');sep.style.cssText='margin-top:15px;font-size:12px';sep.textContent='Histórico de acertos';p.appendChild(sep);
-    (S.acertos||[]).slice(0,12).forEach(a=>{ const de=proById(a.de_pro),pa=proById(a.para_pro); const row=EL('div','rowline');
-      const l=EL('div');l.style.minWidth='0';l.appendChild(Object.assign(EL('div'),{textContent:(de.nome||'—')+' → '+(pa.nome||'—'),style:'font-weight:600;font-size:13px'}));l.appendChild(Object.assign(EL('div','muted'),{textContent:a.criado_em?new Date(a.criado_em).toLocaleDateString('pt-BR'):'',style:'font-size:11.5px'}));
-      row.appendChild(l);
-      const r=EL('div');r.style.cssText='display:flex;align-items:center;gap:8px';r.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(a.valor)}));
-      if(a.comprovante_url){const v=EL('a');v.href=a.comprovante_url;v.target='_blank';v.textContent='📎';v.style.textDecoration='none';r.appendChild(v);}
-      if(isAdmin()){const x=EL('button','btn ghost sm','×');x.onclick=async()=>{ if(!await confirmar({titulo:'Apagar acerto?',texto:'Remove do histórico e a dívida volta a contar.',ok:'Apagar'}))return; await sb.from('acertos').delete().eq('id',a.id); await loadAll(); render(); };r.appendChild(x);}
-      row.appendChild(r); p.appendChild(row);
-    });
+  if(!ac.quitado && ac.valor>=0.01){ const b=EL('button','btn sm','Já acertamos ✓'); b.style.marginTop='10px'; b.onclick=()=>settleModal(ac); p.appendChild(b); }
+  // histórico COMPACTO: só um resumo + botão que abre tudo
+  const todos=(S.acertos||[]); if(todos.length){
+    const hb=EL('button','btn ghost sm','📜 Ver histórico de acertos ('+todos.length+')'); hb.style.cssText='margin-top:12px;width:100%'; hb.onclick=()=>openHistoricoAcertos(); p.appendChild(hb);
   }
   return p;
 }
+function openHistoricoAcertos(){
+  const m=EL('div','modal big');m.style.cssText='max-width:480px;width:100%;max-height:80vh;overflow:auto';
+  m.appendChild(EL('h3',null,'Histórico de acertos'));
+  const todos=(S.acertos||[]).slice().sort((a,b)=>new Date(b.criado_em||0)-new Date(a.criado_em||0));
+  if(!todos.length) m.appendChild(Object.assign(EL('p','muted'),{textContent:'Nenhum acerto ainda.'}));
+  todos.forEach(a=>{ const de=proById(a.de_pro),pa=proById(a.para_pro); const row=EL('div','rowline');
+    const l=EL('div');l.style.minWidth='0';
+    l.appendChild(Object.assign(EL('div'),{textContent:(de.nome||'—')+' → '+(pa.nome||'—'),style:'font-weight:600;font-size:13.5px'}));
+    const mesLbl=a.mes?new Date(a.mes+'-01T12:00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'}):'';
+    l.appendChild(Object.assign(EL('div','muted'),{textContent:(mesLbl?mesLbl+' · ':'')+(a.criado_em?new Date(a.criado_em).toLocaleDateString('pt-BR'):''),style:'font-size:11.5px;text-transform:capitalize'}));
+    row.appendChild(l);
+    const r=EL('div');r.style.cssText='display:flex;align-items:center;gap:8px';r.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(a.valor)}));
+    if(a.comprovante_url){const v=EL('a');v.href=a.comprovante_url;v.target='_blank';v.textContent='📎';v.style.textDecoration='none';r.appendChild(v);}
+    if(isAdmin()){const x=EL('button','btn ghost sm','×');x.onclick=async()=>{ if(!await confirmar({titulo:'Apagar acerto?',texto:'Remove do histórico e a dívida daquele mês volta a contar.',ok:'Apagar'}))return; await sb.from('acertos').delete().eq('id',a.id); ov.remove(); await loadAll(); render(); };r.appendChild(x);}
+    row.appendChild(r); m.appendChild(row);
+  });
+  const act=EL('div','mactions');const cl=EL('button','btn','Fechar');cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
+  const ov=overlay(m);
+}
 function settleModal(ac){
   const m=EL('div','modal');m.appendChild(EL('h3',null,'Registrar acerto'));
-  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13.5px',innerHTML:'<b>'+ac.devedor.nome+'</b> passou <b>'+fmt(ac.valor)+'</b> pra <b>'+ac.credor.nome+'</b>. Isso zera a dívida.'}));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13.5px',innerHTML:'<b>'+ac.devedor.nome+'</b> passou <b>'+fmt(ac.valor)+'</b> pra <b>'+ac.credor.nome+'</b>. Zera a dívida desse mês.'}));
   const file=document.createElement('input');file.type='file';file.accept='image/*';file.style.cssText='width:100%;font-size:13px';
   m.appendChild(field('Comprovante do Pix (opcional)',file));
   const act=EL('div','mactions');const c=EL('button','btn ghost','Cancelar');c.onclick=()=>ov.remove();
   const s=EL('button','btn','Confirmar acerto');
-  s.onclick=async()=>{ s.textContent='Salvando…';s.disabled=true; let url=null; if(file.files&&file.files[0]) url=await uploadComprovante(file.files[0]); await sb.from('acertos').insert({de_pro:ac.devedor.id,para_pro:ac.credor.id,valor:ac.valor,comprovante_url:url}); ov.remove(); await loadAll(); render(); };
+  s.onclick=async()=>{ s.textContent='Salvando…';s.disabled=true; let url=null; if(file.files&&file.files[0]) url=await uploadComprovante(file.files[0]); await sb.from('acertos').insert({de_pro:ac.devedor.id,para_pro:ac.credor.id,valor:ac.valor,comprovante_url:url,mes:ac.mes}); ov.remove(); await loadAll(); render(); };
   act.appendChild(c);act.appendChild(s);m.appendChild(act);const ov=overlay(m);
 }
 // card compacto do histórico de atendimentos (abre a lista completa numa tela separada)
