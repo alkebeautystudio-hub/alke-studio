@@ -1358,7 +1358,7 @@ function viewPainel(){
       row.appendChild(rr); row.onclick=()=>{S.dashPro=p.id;render()}; pan.appendChild(row);
     });
     w.appendChild(pan);
-    if(isAdmin()) w.appendChild(historicoPanel(null,{bruto:true})); // log de vendas só pro admin (não vaza o individual da outra sócia)
+    w.appendChild(historicoPanel(null,{bruto:true})); // histórico de vendas: admin e sócias veem
     w.appendChild(caixaPanel()); w.appendChild(despesasPanel());
     w.appendChild(aniversariantesPanel());
     return w;
