@@ -1130,7 +1130,7 @@ function openEditarCliente(id,prefill){
   m.appendChild(field('Data de retorno',ret));
   m.appendChild(field('Observacoes',obs));
   const act=EL('div','mactions');
-  if(id&&isAdmin()){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.onclick=async()=>{
+  if(id&&(isAdmin()||isSocia())){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.onclick=async()=>{
     if(!confirm('Excluir a cliente '+(nome.value||'')+' e todos os agendamentos dela? Nao da pra desfazer.'))return;
     const servs=servicosDoLead(id);
     for(const a of servs){try{if(a.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:a.google_event_id}});}catch(_){}}
@@ -3138,7 +3138,7 @@ function openCliente(c){
   [['dados','Dados'],['historico','Historico'],['agenda','Agendamentos'],['conversas','Conversas']].forEach(([k,l])=>{const b=EL('button',null,l);b.dataset.k=k;b.onclick=()=>{cur=k;paint()};tabsBar.appendChild(b)});
   m.appendChild(tabsBar); m.appendChild(body); paint();
   const act=EL('div','mactions');
-  if(isAdmin()){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.style.marginRight='auto';del.onclick=async()=>{
+  if(isAdmin()||isSocia()){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.style.marginRight='auto';del.onclick=async()=>{
     if(!confirm('Excluir '+(c.nome||'cliente')+' e os agendamentos dela? Nao da pra desfazer.'))return;
     for(const l of c.leads){const sv=servicosDoLead(l.id);for(const a of sv){try{if(a.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:a.google_event_id}});}catch(_){}}await sb.from('agendamentos').delete().eq('lead_id',l.id);await sb.from('leads').delete().eq('id',l.id);}
     ov.remove();await loadAll();render();
