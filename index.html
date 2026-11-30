@@ -1308,6 +1308,20 @@ function taxas(proId){
   return {ag,re,fa,comp:base?Math.round(re/base*100):0,falta:base?Math.round(fa/base*100):0,base};
 }
 // FINANCEIRO — resumo por mês do que cada profissional (não-sócia) tem a receber + marcar pago
+// resumo financeiro de UM mês (pra usar no Financeiro, que navega por S.finMes)
+function caixaDoMes(mesK){
+  let entradas=0,material=0;
+  (S.agendamentos||[]).forEach(a=>{ if(a.status!=='realizado')return; if(((a.realizado_em||a.inicio||'').slice(0,7))!==mesK)return;
+    const p=proById(a.profissional_id); if(p.socia)return;
+    entradas+=(valorAt(a)||0)*(pctPro(p)/100);
+    if(p.material_studio) material+=custoAt(a)||0;
+  });
+  const fixos=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mesK).reduce((s,f)=>s+(Number(f.valor)||0),0);
+  const gastos=(S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mesK).reduce((s,d)=>s+(Number(d.valor)||0),0);
+  const salarios=(S.pros||[]).filter(p=>!p.socia&&!p.admin).reduce((s,p)=>s+(Number(p.salario_fixo)||0),0);
+  const saidas=material+fixos+salarios; const lucro=entradas-saidas;
+  return {entradas,material,fixos,salarios,gastos,saidas,lucro};
+}
 function viewFinanceiro(){
   const w=EL('div'); w.appendChild(pageHead('Financeiro','A pagar às profissionais'));
   if(!S.finMes) S.finMes=new Date().toISOString().slice(0,7);
@@ -1319,6 +1333,22 @@ function viewFinanceiro(){
   const lbl=EL('div');lbl.style.cssText='font-weight:700;font-size:16px;min-width:170px;text-align:center;text-transform:capitalize';
   lbl.textContent=new Date(yy,mm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
   bar.appendChild(prev);bar.appendChild(lbl);bar.appendChild(next);w.appendChild(bar);
+  // ===== RESUMO DO MÊS: entrou × gastou → lucro/prejuízo =====
+  (function(){ const cx=caixaDoMes(S.finMes); const pos=cx.lucro>=0;
+    const sp=EL('div','panel caixa');
+    const ban=EL('div');ban.style.cssText='padding:15px 18px;border-radius:14px;text-align:center;background:'+(pos?'color-mix(in srgb,var(--win) 15%,var(--surface))':'color-mix(in srgb,var(--alert) 15%,var(--surface))')+';border:1px solid '+(pos?'color-mix(in srgb,var(--win) 40%,transparent)':'color-mix(in srgb,var(--alert) 40%,transparent)');
+    ban.appendChild(Object.assign(EL('div'),{textContent:pos?'✅ LUCRO DO MÊS':'⚠️ PREJUÍZO DO MÊS',style:'font-size:13px;font-weight:800;letter-spacing:.3px;color:'+(pos?'var(--win)':'var(--alert)')}));
+    ban.appendChild(Object.assign(EL('div','serif'),{textContent:fmt(cx.lucro),style:'font-size:30px;font-weight:800;margin:3px 0;color:'+(pos?'var(--win)':'var(--alert)')}));
+    ban.appendChild(Object.assign(EL('div','muted'),{textContent:'Entrou '+fmt(cx.entradas)+'  ·  Gastou '+fmt(cx.saidas),style:'font-size:13px'}));
+    ban.appendChild(Object.assign(EL('div'),{textContent:pos?('Pra cada sócia: '+fmt(cx.lucro/2)):('Faltou '+fmt(-cx.lucro)+' — sai do bolso de vocês ('+fmt(-cx.lucro/2)+' cada)'),style:'font-size:12.5px;font-weight:700;margin-top:5px;color:'+(pos?'var(--ink)':'var(--alert)')}));
+    sp.appendChild(ban);
+    const g=EL('div','grid');g.style.marginTop='10px';
+    g.appendChild(tile('Entrada total',fmt(cx.entradas),'pos'));
+    g.appendChild(tile('Gasto total',fmt(cx.saidas),'neg'));
+    sp.appendChild(g);
+    sp.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:7px;font-size:11px',textContent:'Entrada = o que o Studio recolhe das profissionais. Gasto = material + fixos + salários. (Os gastos do bolso são acertados à parte, lá embaixo.)'}));
+    w.appendChild(sp);
+  })();
   const pros=S.pros.filter(p=>p.presta_servico!==false && !p.socia && !p.admin);
   let totDevido=0,totPago=0;
   const rows=pros.map(p=>{
