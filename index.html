@@ -1187,11 +1187,14 @@ function openServ(id){
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{
+    if(!nome.value.trim()){ alert('Dá um nome pro serviço.'); return; }
+    save.textContent='Salvando…';
     const d={nome:nome.value.trim(),profissional_id:canPreco()?pro.value:S.me.id,tempo_min:Number(tempo.value)||0};
-    let sid=id;
-    if(id) await sb.from('servicos').update(d).eq('id',id);
-    else{const {data:ins}=await sb.from('servicos').insert(d).select().single();sid=ins?.id;}
-    if(sid) await sb.from('servicos_preco').upsert({servico_id:sid,custo:Number(custo.value)||0,preco:Number(preco.value)||0});
+    let sid=id, err=null;
+    if(id){ const r=await sb.from('servicos').update(d).eq('id',id); err=r.error; }
+    else{ const r=await sb.from('servicos').insert(d).select().single(); err=r.error; sid=r.data&&r.data.id; }
+    if(err){ alert('Não consegui salvar o serviço: '+err.message); save.textContent='Salvar'; return; }
+    if(sid){ const r2=await sb.from('servicos_preco').upsert({servico_id:sid,custo:Number(custo.value)||0,preco:Number(preco.value)||0}); if(r2.error) alert('Serviço salvo, mas o preço não: '+r2.error.message); }
     ov.remove(); await loadAll(); render();
   };
   act.appendChild(cancel); act.appendChild(save); m.appendChild(act);
