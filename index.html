@@ -1467,16 +1467,22 @@ function caixa(){
   return {entradas,material,fixos,gastos,estudio,saidas,lucro,saldo:lucro};
 }
 function caixaPanel(){
-  const cx=caixa(); const p=EL('div','panel caixa'); p.appendChild(EL('h3',null,'Resumo do estúdio'));
-  p.appendChild(EL('p','muted','Entra a % que o estúdio recolhe das profissionais. Saem: material (custo dos serviços), fixos e gastos. O que sobra é o lucro — dividido 50/50 entre as sócias.'));
-  const g=EL('div','grid');
-  g.appendChild(tile('Entrada (repasse)',fmt(cx.entradas),'pos'));
-  g.appendChild(tile('Custo material',fmt(cx.material),'neg'));
-  g.appendChild(tile('Custo estúdio',fmt(cx.estudio),'neg'));
-  g.appendChild(tile(cx.lucro>=0?'Lucro':'Prejuízo',fmt(cx.lucro),cx.lucro>=0?'pos':'neg'));
-  g.appendChild(tile('Pra cada sócia',fmt(cx.lucro/2),cx.lucro>=0?'pos':'neg'));
+  const cx=caixa(); const pos=cx.lucro>=0; const p=EL('div','panel caixa'); p.appendChild(EL('h3',null,'Resumo do estúdio'));
+  // BANNER grande e claro: deu lucro ou prejuízo?
+  const ban=EL('div');ban.style.cssText='margin-top:6px;padding:16px 18px;border-radius:14px;text-align:center;background:'+(pos?'color-mix(in srgb,var(--win) 15%,var(--surface))':'color-mix(in srgb,var(--alert) 15%,var(--surface))')+';border:1px solid '+(pos?'color-mix(in srgb,var(--win) 40%,transparent)':'color-mix(in srgb,var(--alert) 40%,transparent)');
+  ban.appendChild(Object.assign(EL('div'),{textContent:pos?'✅ O estúdio teve LUCRO':'⚠️ O estúdio teve PREJUÍZO',style:'font-size:13.5px;font-weight:800;letter-spacing:.3px;color:'+(pos?'var(--win)':'var(--alert)')}));
+  ban.appendChild(Object.assign(EL('div','serif'),{textContent:fmt(cx.lucro),style:'font-size:32px;font-weight:800;margin:4px 0 2px;color:'+(pos?'var(--win)':'var(--alert)')}));
+  ban.appendChild(Object.assign(EL('div','muted'),{textContent:'Entrou '+fmt(cx.entradas)+' · saiu '+fmt(cx.saidas),style:'font-size:12.5px'}));
+  ban.appendChild(Object.assign(EL('div'),{textContent:'Pra cada sócia: '+fmt(cx.lucro/2),style:'font-size:13.5px;font-weight:700;margin-top:6px'}));
+  p.appendChild(ban);
+  // detalhe simples embaixo
+  const g=EL('div','grid');g.style.marginTop='12px';
+  g.appendChild(tile('Entrou (repasse)',fmt(cx.entradas),'pos'));
+  g.appendChild(tile('Material',fmt(cx.material),'neg'));
+  g.appendChild(tile('Fixos',fmt(cx.fixos),'neg'));
+  g.appendChild(tile('Gastos',fmt(cx.gastos),'neg'));
   p.appendChild(g);
-  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:12px',textContent:'Custo estúdio = fixos ('+fmt(cx.fixos)+') + gastos variáveis ('+fmt(cx.gastos)+'). Material é automático, do custo dos serviços realizados.'}));
+  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:11.5px',textContent:'“Entrou” = a parte que o estúdio recolhe das profissionais. “Material” sai sozinho do custo dos serviços. Lucro = entrou − tudo que saiu.'}));
   return p;
 }
 function despesasPanel(){
