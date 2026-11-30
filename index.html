@@ -858,7 +858,7 @@ function cardLead(l){
   c.appendChild(EL('div','nm',l.nome||'Sem nome'));
   // serviços da cliente (cada profissional marca o dela DENTRO do card)
   if(servs.length){
-    servs.forEach(a=>{
+    servs.slice(0,3).forEach(a=>{
       const sv=servById(a.servico_id),pro=proById(a.profissional_id);
       const line=EL('div','svline');
       const ic=EL('span','svic'); ic.textContent=a.status==='realizado'?'✓':a.status==='faltou'?'✕':'•';
@@ -873,6 +873,7 @@ function cardLead(l){
       if(a.status==='realizado'&&vf!=null&&canMoney(a.profissional_id))line.appendChild(EL('span','svval',fmt(vf)));
       c.appendChild(line);
     });
+    if(servs.length>3){ const mais=servs.length-3; c.appendChild(Object.assign(EL('div','svline'),{textContent:'+ '+mais+' serviço'+(mais>1?'s':'')+' · toque pra ver',style:'color:var(--muted);font-size:11.5px;padding-left:18px'})); }
   } else {
     c.appendChild(EL('div','mini','sem serviço — toque pra agendar'));
   }
