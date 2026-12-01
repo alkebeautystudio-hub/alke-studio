@@ -2537,7 +2537,7 @@ async function enviarLinkCadastro(leadId, inicioISO, proNome, svNome){
 }
 function telLabel(t){ const d=String(t||'').replace(/\D/g,''); const n=d.replace(/^55/,''); if(n.length>=10){const ddd=n.slice(0,2),rest=n.slice(2); return '('+ddd+') '+rest.slice(0,rest.length-4)+'-'+rest.slice(-4);} return String(t||''); }
 // nome a mostrar na conversa: ignora o placeholder "Cliente XXXX" — prefere nome real do cadastro, senão o nome do WhatsApp, senão o número
-function nomeDaConversa(c){ const isReal=(n)=>!!(n&&n.trim()&&!/^Cliente\s*\d{3,4}$/i.test(n.trim())); const key=(c.telefone||'').replace(/\D/g,''); const l=S.leads.find(x=>x.telefone&&x.telefone.replace(/\D/g,'')===key); if(l&&isReal(l.nome))return l.nome.trim(); if(isReal(c.nome))return c.nome.trim(); return telLabel(c.telefone)||(c.nome||''); }
+function nomeDaConversa(c){ const isReal=(n)=>!!(n&&n.trim()&&!/^Cliente\s*\d{3,4}$/i.test(n.trim())); const l=(S.leads||[]).find(x=>x.telefone&&canonTel(x.telefone)===canonTel(c.telefone)); if(l&&isReal(l.nome))return l.nome.trim(); if(isReal(c.nome))return c.nome.trim(); return telLabel(c.telefone)||(c.nome||''); }
 // quem está atendendo esta conversa AGORA (só interno, cliente não vê) — se for outra pessoa e recente (<45s)
 function atendendoLabel(c){ if(!c||!c.atendendo_por||!c.atendendo_em)return null; const me=(S.me&&S.me.nome)||''; if(c.atendendo_por===me)return null; const ago=Date.now()-new Date(c.atendendo_em).getTime(); if(ago>45000)return null; return c.atendendo_por; }
 const _avTried={};
@@ -2654,7 +2654,7 @@ async function threadView(telefone, opts){
   if(_atl) hi.appendChild(Object.assign(EL('div'),{textContent:'🟠 '+_atl+' está atendendo',style:'font-size:11.5px;color:var(--warn);font-weight:700'}));
   else hi.appendChild(Object.assign(EL('div','muted'),{textContent:telLabel(tel),style:'font-size:12px'}));
   head.appendChild(hi);
-  const lead=S.leads.find(x=>x.telefone&&x.telefone.replace(/\D/g,'')===tel);
+  const lead=leadByTel(tel);
   // toque no nome abre o menu da conversa (estilo WhatsApp); toque na foto abre a foto do perfil
   hi.style.cursor='pointer'; hi.onclick=()=>openConversaMenu();
   const sp=EL('div');sp.style.marginLeft='auto';head.appendChild(sp);
