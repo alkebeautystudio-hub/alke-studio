@@ -530,6 +530,7 @@ const canServOwn=()=>!canPreco()&&permOf(S.me,'servicos'); // profissional com p
 const canServ=s=>canPreco()||(canServOwn()&&s&&s.profissional_id===S.me.id); // pode ver/editar preço deste serviço
 const pctPro=p=>{const v=Number((p||{}).percentual);return isNaN(v)?30:v};
 const permOf=(p,key)=>{const pm=(p&&p.permissoes)||{}; if(key==='funil')return pm.funil!==false; return !!pm[key];};
+const canExcluirCliente=()=>isAdmin()||isSocia()||permOf(S.me,'excluir_cliente');
 // telefone canônico p/ dedup: ignora país (55) e o 9º dígito → casa manual x WhatsApp. Ex: 31997970600 e 5531997970600 → 3197970600
 function canonTel(t){ let d=String(t||'').replace(/\D/g,''); if(d.startsWith('55')&&d.length>=12) d=d.slice(2); const ddd=d.slice(0,2); let num=d.slice(2); if(num.length===9&&num[0]==='9') num=num.slice(1); return ddd+num.slice(-8); }
 // acha um lead existente pelo número (qualquer formato). Retorna o lead ou null.
@@ -1193,7 +1194,7 @@ function openEditarCliente(id,prefill){
   m.appendChild(field('Data de retorno',ret));
   m.appendChild(field('Observacoes',obs));
   const act=EL('div','mactions');
-  if(id&&(isAdmin()||isSocia())){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.onclick=async()=>{
+  if(id&&canExcluirCliente()){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.onclick=async()=>{
     if(!confirm('Excluir a cliente '+(nome.value||'')+' e todos os agendamentos dela? Nao da pra desfazer.'))return;
     const servs=servicosDoLead(id);
     for(const a of servs){try{if(a.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:a.google_event_id}});}catch(_){}}
@@ -3276,7 +3277,7 @@ function openCliente(c){
   [['dados','Dados'],['historico','Historico'],['agenda','Agendamentos'],['conversas','Conversas']].forEach(([k,l])=>{const b=EL('button',null,l);b.dataset.k=k;b.onclick=()=>{cur=k;paint()};tabsBar.appendChild(b)});
   m.appendChild(tabsBar); m.appendChild(body); paint();
   const act=EL('div','mactions');
-  if(isAdmin()||isSocia()){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.style.marginRight='auto';del.onclick=async()=>{
+  if(canExcluirCliente()){const del=EL('button','btn ghost sm','Excluir cliente');del.style.color='var(--alert)';del.style.marginRight='auto';del.onclick=async()=>{
     if(!confirm('Excluir '+(c.nome||'cliente')+' e os agendamentos dela? Nao da pra desfazer.'))return;
     for(const l of c.leads){const sv=servicosDoLead(l.id);for(const a of sv){try{if(a.google_event_id)await sb.functions.invoke('agenda-sync',{body:{action:'delete',event_id:a.google_event_id}});}catch(_){}}await sb.from('agendamentos').delete().eq('lead_id',l.id);await sb.from('leads').delete().eq('id',l.id);}
     ov.remove();await loadAll();render();
@@ -3361,7 +3362,7 @@ function openEditarProfissional(p){
   const pctInp=inp('number',p.percentual!=null?p.percentual:30);
   const salInp=inp('number',p.salario_fixo!=null?p.salario_fixo:0);
   const matChk=document.createElement('input');matChk.type='checkbox';matChk.checked=!!p.material_studio;matChk.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
-  const permState=Object.assign({funil:true,servicos:false,conversas:false}, p.permissoes||{});
+  const permState=Object.assign({funil:true,servicos:false,conversas:false,excluir_cliente:false}, p.permissoes||{});
   const buildExtra=()=>{ extra.innerHTML='';
     if(papel.value==='atendente'){ extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px',textContent:'A atendente acessa só: Agenda, Conversas (WhatsApp) e Clientes. Sem dashboard, financeiro nem equipe.'})); return; }
     if(papel.value!=='prof')return;
@@ -3377,6 +3378,14 @@ function openEditarProfissional(p){
       cb.onchange=()=>{permState[k]=cb.checked;};lab.appendChild(cb);lab.appendChild(document.createTextNode(l));pw.appendChild(lab);
     });
     extra.appendChild(pw);
+    // permissão de AÇÃO: excluir cliente (separada do "pode acessar")
+    const pw2=EL('div');pw2.style.cssText='margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)';
+    pw2.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:3px',textContent:'Pode fazer:'}));
+    const labEx=EL('label');labEx.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:6px 0';
+    const cbEx=document.createElement('input');cbEx.type='checkbox';cbEx.style.cssText='width:17px;height:17px;accent-color:var(--gold)';cbEx.checked=!!permState.excluir_cliente;
+    cbEx.onchange=()=>{permState.excluir_cliente=cbEx.checked;};labEx.appendChild(cbEx);labEx.appendChild(document.createTextNode('Excluir cliente'));pw2.appendChild(labEx);
+    pw2.appendChild(Object.assign(EL('div','muted'),{style:'font-size:11.5px;margin-top:2px',textContent:'Desmarcado (padrão) = ela não consegue excluir cliente, só você e as sócias.'}));
+    extra.appendChild(pw2);
   };
   papel.onchange=buildExtra; buildExtra(); m.appendChild(extra);
   // ===== ACESSO (login) =====
