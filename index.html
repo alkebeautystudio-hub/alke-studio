@@ -817,7 +817,7 @@ function viewFunil(){
     const q=si.value.trim().toLowerCase(); results.innerHTML='';
     if(!q){results.style.display='none';return;}
     const key=q.replace(/\D/g,'');
-    const matches=S.leads.filter(l=>(l.nome||'').toLowerCase().includes(q)||(key&&(l.telefone||'').replace(/\D/g,'').includes(key))).slice(0,10);
+    const matches=S.leads.filter(l=>(l.nome||'').toLowerCase().includes(q)||(key&&(telVariants(l.telefone).some(f=>f.includes(key))||(l.telefone||'').replace(/\D/g,'').includes(key)))).slice(0,10);
     if(!matches.length){results.style.display='block';results.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma cliente com esse nome ou telefone',style:'padding:11px 12px;font-size:13px'}));return;}
     matches.forEach(l=>{
       const r=EL('div'); r.style.cssText='padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)';
