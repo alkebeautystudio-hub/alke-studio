@@ -2222,7 +2222,7 @@ function openAgendamento(ag,prefill){
       let ex = tel.value.trim() && leadByTel(tel.value); // junta pelo número (manual ou WhatsApp), sem duplicar
       if(!ex && nome.value.trim()) ex = S.leads.find(x=>(x.nome||'').trim().toLowerCase()===nome.value.trim().toLowerCase());
       if(ex) leadId=ex.id;
-      else{const {data:ins}=await sb.from('leads').insert({nome:nome.value.trim()||'Cliente',telefone:tel.value.trim()||null,etapa:'agendada',criado_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).select().single();leadId=ins?.id;}
+      else{const {data:ins}=await sb.from('leads').insert({nome:nome.value.trim()||'Cliente',telefone:tel.value.trim()||null,etapa:'agendada',origem:'Passou na porta',criado_em:new Date().toISOString(),atualizado_em:new Date().toISOString()}).select().single();leadId=ins?.id;}
     }
     if(leadId) row.lead_id=leadId;
     // ao agendar com um nome, o card pega esse nome — só se ainda for "Cliente XXXX"/vazio e sem cadastro (o cadastro validado vale no final)
