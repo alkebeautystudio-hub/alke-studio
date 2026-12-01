@@ -690,7 +690,7 @@ function pageHead(title,sub){
 function soon(t,d){const w=EL('div');w.appendChild(pageHead(t));const s=EL('div','soon');s.appendChild(EL('div','big','Em breve'));s.appendChild(EL('div',null,d));w.appendChild(s);return w}
 
 // ---------- FUNIL ----------
-function diasSemResposta(l){ const k=(l.telefone||'').replace(/\D/g,''); const c=k&&(S.conversas||[]).find(x=>(x.telefone||'').replace(/\D/g,'')===k); const base=c&&c.ultima_em?new Date(c.ultima_em):(l.atualizado_em?new Date(l.atualizado_em):null); if(!base)return -1; return Math.floor((Date.now()-base.getTime())/864e5); }
+function diasSemResposta(l){ const c=l.telefone&&(S.conversas||[]).find(x=>x.telefone&&canonTel(x.telefone)===canonTel(l.telefone)); const base=c&&c.ultima_em?new Date(c.ultima_em):(l.atualizado_em?new Date(l.atualizado_em):null); if(!base)return -1; return Math.floor((Date.now()-base.getTime())/864e5); }
 function diasDesdeVisita(l){ return l.realizado_em?Math.floor((Date.now()-new Date(l.realizado_em))/864e5):-1; }
 // filtro de recência do "Realizou"/"Não veio": S.fRealizou = '7' | '30' | '90' | 'todas' (padrão 90)
 function realizouFiltrados(items){ const f=String(S.fRealizou||'90'); if(f==='todas')return items; const lim=Date.now()-(Number(f)||90)*864e5; return items.filter(l=>l.realizado_em && new Date(l.realizado_em).getTime()>=lim); }
@@ -1113,7 +1113,7 @@ function openLead(id){
   const l=S.leads.find(x=>x.id===id); if(!l){return;}
   const m=EL('div','modal big');
   const telK=(l.telefone||'').replace(/\D/g,'');
-  const convo=(S.conversas||[]).find(c=>(c.telefone||'').replace(/\D/g,'')===telK)||{telefone:l.telefone,nome:l.nome};
+  const convo=(S.conversas||[]).find(c=>c.telefone&&canonTel(c.telefone)===canonTel(l.telefone))||{telefone:l.telefone,nome:l.nome};
   // cabeçalho: avatar + nome + telefone + fechar
   const head=EL('div');head.style.cssText='display:flex;align-items:center;gap:12px;margin-bottom:14px';
   head.appendChild(avatarEl(convo,46,true,true));
@@ -1162,7 +1162,7 @@ function openLead(id){
   const atividadesView=()=>{ const d=EL('div'); const items=[];
     servicosDoLead(id).forEach(a=>{const sv=servById(a.servico_id),pro=proById(a.profissional_id);const dt=a.realizado_em||a.inicio;const st=a.status==='realizado'?'Realizou':(a.status==='faltou'?'Faltou':'Agendado');items.push({dt,tt:st+' · '+(sv.nome||(a.servico_id?'serviço':'A definir')),td:[pro.nome,dt?brDate(dt,{day:'2-digit',month:'2-digit'})+' '+hhmm(new Date(dt)):''].filter(Boolean).join(' · ')});});
     if(l.retorno)items.push({dt:l.retorno,tt:'Retorno marcado',td:brDate(l.retorno,{day:'2-digit',month:'2-digit',year:'numeric'})});
-    const conv=(S.conversas||[]).find(c=>(c.telefone||'').replace(/\D/g,'')===telK); if(conv&&conv.ultima_em)items.push({dt:conv.ultima_em,tt:'Última mensagem',td:prettyMsg(conv.ultima_msg).slice(0,40)});
+    const conv=(S.conversas||[]).find(c=>c.telefone&&canonTel(c.telefone)===canonTel(l.telefone)); if(conv&&conv.ultima_em)items.push({dt:conv.ultima_em,tt:'Última mensagem',td:prettyMsg(conv.ultima_msg).slice(0,40)});
     if(l.criado_em)items.push({dt:l.criado_em,tt:'Entrou no funil'+(l.origem?' · '+l.origem:''),td:new Date(l.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})});
     items.sort((a,b)=>new Date(b.dt||0)-new Date(a.dt||0));
     if(!items.length)d.appendChild(Object.assign(EL('div','muted'),{textContent:'Sem atividades ainda.',style:'padding:16px;text-align:center'}));
