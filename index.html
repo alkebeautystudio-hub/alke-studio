@@ -2991,6 +2991,38 @@ function fmtWhen(iso){
   if(diff<7) return ['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'][d.getDay()];
   return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
 }
+// prévia da conversa (segurar na lista = peek, igual WhatsApp): mostra as últimas mensagens sem abrir de vez
+async function openConversaPreview(c){
+  const tel=(c.telefone||'').replace(/\D/g,''); const MID=['image','sticker','video','audio','ptt','document','doc'];
+  const m=EL('div','modal');m.style.cssText='padding:0;overflow:hidden;max-width:380px;width:100%';
+  const hd=EL('div');hd.style.cssText='display:flex;align-items:center;gap:11px;padding:13px 15px;border-bottom:1px solid var(--line)';
+  hd.appendChild(avatarEl(c,40,false));
+  const hi=EL('div');hi.style.minWidth='0';
+  hi.appendChild(Object.assign(EL('div'),{textContent:nomeDaConversa(c),style:'font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
+  hi.appendChild(Object.assign(EL('div','muted'),{textContent:telLabel(tel),style:'font-size:12px'}));
+  hd.appendChild(hi);m.appendChild(hd);
+  const body=EL('div');body.style.cssText='max-height:46vh;min-height:130px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px;background:var(--bg)';
+  body.appendChild(Object.assign(EL('div','muted'),{textContent:'Carregando…',style:'margin:auto;font-size:13px'}));
+  m.appendChild(body);
+  const act=EL('div','mactions');act.style.padding='10px 14px';
+  const cl=EL('button','btn ghost','Fechar');cl.onclick=()=>ov.remove();
+  const op=EL('button','btn','Abrir conversa');op.onclick=()=>{ ov.remove(); S.convSel=c.telefone; S.tab='conversas'; try{renderShell();}catch(_){} render(); };
+  act.appendChild(cl);act.appendChild(op);m.appendChild(act);
+  const ov=overlay(m);
+  try{
+    const {data}=await sb.from('mensagens').select('*').eq('telefone',tel).order('criado_em',{ascending:false}).limit(12);
+    const msgs=(data||[]).filter(mm=>!mm.oculta).reverse(); body.innerHTML='';
+    if(!msgs.length){ body.appendChild(Object.assign(EL('div','muted'),{textContent:'Sem mensagens ainda.',style:'margin:auto;font-size:13px'})); return; }
+    msgs.forEach(mm=>{ const mine=mm.direcao==='out'; const b=EL('div');
+      b.style.cssText='max-width:82%;padding:7px 11px;border-radius:14px;font-size:13.5px;line-height:1.35;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 1.5px rgba(0,0,0,.06);'+(mine?'align-self:flex-end;background:color-mix(in srgb,var(--gold) 16%,var(--surface));border-bottom-right-radius:5px':'align-self:flex-start;background:var(--surface);border-bottom-left-radius:5px');
+      const apag=mm.apagada||mm.tipo==='deleted';
+      b.appendChild(document.createTextNode(apag?'🚫 mensagem apagada':(MID.includes(mm.tipo)?(midiaLabel(mm.tipo,mm.texto)||'[mídia]'):(mm.texto||''))));
+      const tm=EL('div');tm.style.cssText='font-size:10px;color:var(--muted);margin-top:2px;text-align:right';tm.textContent=mm.criado_em?hhmm(new Date(mm.criado_em)):'';
+      b.appendChild(tm);body.appendChild(b);
+    });
+    requestAnimationFrame(()=>{try{body.scrollTop=body.scrollHeight;}catch(_){}});
+  }catch(e){ body.innerHTML=''; body.appendChild(Object.assign(EL('div','muted'),{textContent:'Não consegui carregar a prévia.',style:'margin:auto;font-size:13px'})); }
+}
 function viewConversas(){
   const w=EL('div'); const t=pageHead('Conversas');
   if(isAdmin()){const cb=EL('button','btn ghost','📱 Conectar WhatsApp');cb.style.marginLeft='auto';cb.onclick=()=>openConectarWhats();t.appendChild(cb);}
@@ -3033,7 +3065,18 @@ function viewConversas(){
       rcol.appendChild(Object.assign(EL('div'),{textContent:when,style:'font-size:11.5px;white-space:nowrap;font-weight:'+(unread?'700':'500')+';color:'+(unread?'var(--win)':'var(--muted)')}));
       if(unread){const b=EL('span');b.textContent=c.nao_lidas;b.style.cssText='background:var(--win);color:#fff;font-size:11.5px;font-weight:700;min-width:20px;height:20px;border-radius:999px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center';rcol.appendChild(b);}
       row.appendChild(av);row.appendChild(mid);row.appendChild(rcol);
-      row.onclick=()=>openIn(c.telefone);
+      // segurar na conversa = prévia (peek, igual WhatsApp); toque normal abre
+      let _lpT=null,_lpFired=false;
+      const lpStart=()=>{ _lpFired=false; _lpT=setTimeout(()=>{ _lpT=null;_lpFired=true; try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){} openConversaPreview(c); },470); };
+      const lpCancel=()=>{ if(_lpT){clearTimeout(_lpT);_lpT=null;} };
+      row.addEventListener('touchstart',lpStart,{passive:true});
+      row.addEventListener('touchmove',lpCancel,{passive:true});
+      row.addEventListener('touchend',lpCancel);
+      row.addEventListener('mousedown',lpStart);
+      row.addEventListener('mouseup',lpCancel);
+      row.addEventListener('mouseleave',lpCancel);
+      row.oncontextmenu=(e)=>{e.preventDefault();lpCancel();_lpFired=true;openConversaPreview(c);};
+      row.onclick=()=>{ if(_lpFired){_lpFired=false;return;} openIn(c.telefone); };
       rows.appendChild(row);
     });
   };
