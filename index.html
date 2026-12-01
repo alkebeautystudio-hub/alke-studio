@@ -1207,6 +1207,7 @@ function openEditarCliente(id,prefill){
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{
+    if(save.disabled)return; save.disabled=true; save.textContent='Salvando…'; // trava duplo clique (não duplica card)
     const data={nome:nome.value.trim(),telefone:tel.value.trim(),nascimento:nasc.value||null,email:email.value.trim()||null,instagram:insta.value.trim()||null,origem:org.value,
       proxima_acao:prox.value.trim()||null,retorno:ret.value||null,obs:obs.value.trim(),atualizado_em:new Date().toISOString()};
     let tid=id;
@@ -2215,7 +2216,7 @@ function openAgendamento(ag,prefill){
       warn.innerHTML='⚠️ <b>'+(p.nome||'')+'</b> já tem <b>'+(conf.bloqueio?('um horário travado'+(conf.obs?' ('+conf.obs+')':'')):(conf.cliente_nome||'uma cliente'))+'</b> nesse horário ('+hhmm(new Date(conf.inicio))+'). Agendar mesmo assim?';
       warn.style.color='var(--warn)'; confirmed=true; save.textContent='Agendar mesmo assim'; return;
     }
-    save.textContent='Salvando…';
+    if(save.disabled)return; save.disabled=true; save.textContent='Salvando…'; // trava duplo clique (não duplica agendamento/card)
     const row={cliente_nome:nome.value.trim(),cliente_telefone:tel.value.trim()||null,servico_id:servId,profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),desconto:Number(desc.value)||0,acrescimo:Number(acr.value)||0,obs:obs.value.trim()||null};
     if(!isEdit) row.status='marcado';
     // todo serviço pertence a um card de cliente — acha ou cria (sem duplicar)
