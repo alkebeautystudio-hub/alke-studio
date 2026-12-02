@@ -3061,13 +3061,34 @@ function viewConversas(){
   const rows=EL('div','walrows'); left.appendChild(rows);
   const showEmpty=()=>{ stopAlkeAudio(); right.innerHTML=''; const e=EL('div');e.style.cssText='margin:auto;text-align:center;color:var(--muted);font-size:14px;padding:30px';e.textContent='Escolha uma conversa à esquerda.';right.appendChild(e); layout.classList.remove('showchat'); S.convSel=null; drawRows(); };
   const openIn=async(tel)=>{ stopAlkeAudio(); S.convSel=tel; layout.classList.add('showchat'); right.innerHTML=''; right.appendChild(Object.assign(EL('div','muted'),{textContent:'Abrindo…',style:'margin:auto'})); const el=await threadView(tel,{onBack:showEmpty,onSent:drawRows}); right.innerHTML=''; right.appendChild(el); if(el._toBottom)el._toBottom(); drawRows(); };
+  const setConvLocal=(c,patch)=>{ const k=canonTel(c.telefone); (S.conversas||[]).forEach(x=>{ if(canonTel(x.telefone)===k) Object.assign(x,patch); }); Object.assign(c,patch); };
+  async function openConvMenu(c){
+    const tel=(c.telefone||'').replace(/\D/g,'');
+    const m=EL('div','modal');m.style.cssText='padding:0;overflow:hidden;max-width:340px;width:100%';
+    const hd=EL('div');hd.style.cssText='display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--line)';
+    hd.appendChild(avatarEl(c,36,false));
+    hd.appendChild(Object.assign(EL('div'),{textContent:nomeDaConversa(c),style:'font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'}));
+    m.appendChild(hd);
+    const lst=EL('div');lst.style.cssText='display:flex;flex-direction:column;padding:6px';
+    const item=(ic,label,fn,danger)=>{ const b=EL('button');b.style.cssText='display:flex;align-items:center;gap:11px;padding:12px 13px;border:none;background:none;font-family:inherit;font-size:14.5px;text-align:left;cursor:pointer;border-radius:10px;color:'+(danger?'var(--alert)':'var(--ink)');b.innerHTML='<span style="font-size:17px;width:20px;text-align:center">'+ic+'</span>';b.appendChild(document.createTextNode(label));b.onclick=fn;lst.appendChild(b); };
+    item(c.fixada?'📌':'📍', c.fixada?'Desafixar':'Fixar no topo', async()=>{ const novo=!c.fixada; try{await sb.from('conversas').update({fixada:novo}).in('telefone',telVariants(c.telefone||tel));}catch(_){alert('Não consegui.');return;} setConvLocal(c,{fixada:novo}); ov.remove(); drawRows(); });
+    item('👁️','Ver prévia',()=>{ ov.remove(); openConversaPreview(c); });
+    item('💬','Abrir conversa',()=>{ ov.remove(); openIn(c.telefone); });
+    item(c.silenciada?'🔔':'🔕', c.silenciada?'Religar automáticas':'Silenciar automáticas', async()=>{ const novo=!c.silenciada; if(novo&&!await confirmar({titulo:'Silenciar?',texto:'As mensagens automáticas (confirmação de horário, aniversário) NÃO vão pra essa cliente. Dá pra religar depois.',ok:'Silenciar'}))return; try{await sb.from('conversas').update({silenciada:novo}).in('telefone',telVariants(c.telefone||tel));}catch(_){alert('Não consegui.');return;} setConvLocal(c,{silenciada:novo}); ov.remove(); drawRows(); });
+    item(c.bloqueada?'✅':'✋', c.bloqueada?'Desbloquear':'Bloquear contato', async()=>{ const novo=!c.bloqueada; if(novo&&!await confirmar({titulo:'Bloquear?',texto:'A conversa some da lista e as automáticas não são enviadas. Dá pra desbloquear depois.',ok:'Bloquear'}))return; try{await sb.from('conversas').update({bloqueada:novo}).in('telefone',telVariants(c.telefone||tel));}catch(_){alert('Não consegui.');return;} setConvLocal(c,{bloqueada:novo}); ov.remove(); drawRows(); }, true);
+    item('🗑️','Apagar conversa', async()=>{ if(!await confirmar({titulo:'Apagar conversa?',texto:'Apaga TODO o histórico aqui no sistema (não apaga no WhatsApp da cliente). NÃO dá pra desfazer.',ok:'Apagar'}))return; if(!await confirmar({titulo:'Confirmar de novo',texto:'Tem certeza mesmo? É permanente.',ok:'Sim, apagar tudo'}))return; try{ await sb.from('mensagens').delete().in('telefone',telVariants(tel)); await sb.from('conversas').update({ultima_msg:null,ultima_em:null,nao_lidas:0}).in('telefone',telVariants(c.telefone||tel)); }catch(_){alert('Não consegui apagar.');return;} ov.remove(); if(S.convSel&&canonTel(S.convSel)===canonTel(c.telefone))showEmpty(); drawRows(); }, true);
+    m.appendChild(lst);
+    const act=EL('div','mactions');act.style.padding='8px 14px';const cl=EL('button','btn ghost','Fechar');cl.style.width='100%';cl.onclick=()=>ov.remove();act.appendChild(cl);m.appendChild(act);
+    const ov=overlay(m);
+  }
   const drawRows=()=>{ const _keepScroll=rows.scrollTop; rows.innerHTML=''; updCnt(); requestAnimationFrame(()=>{try{rows.scrollTop=_keepScroll;}catch(_){}});
     const q=search.value.trim().toLowerCase();
     let arr=(S.conversas||[]).slice().sort((a,b)=>new Date(b.ultima_em||0)-new Date(a.ultima_em||0)).filter(c=>{ if(c.bloqueada&&!q)return false; const nm=nomeDaConversa(c).toLowerCase();return !q||nm.includes(q)||(c.telefone||'').includes(q);});
     // UNIFICA com/sem o 9 (e 55): uma linha por número, somando não-lidas e preferindo o nome real
     const _real=(n)=>!!(n&&n.trim()&&!/^cliente\s*\d{3,4}$/i.test(n.trim()));
     const _seenC={},_ded=[]; for(const c of arr){ const k=canonTel(c.telefone)||((c.telefone||'').replace(/\D/g,'')); if(!k){_ded.push(c);continue;} if(_seenC[k]){ const keep=_seenC[k]; keep.nao_lidas=(keep.nao_lidas||0)+(c.nao_lidas||0); if(!_real(keep.nome)&&_real(c.nome))keep.nome=c.nome; continue; } const cc=Object.assign({},c); _seenC[k]=cc; _ded.push(cc); } arr=_ded;
-    // ordem = igual WhatsApp (mais recente no topo); NÃO reordena por "responder" (isso é só no Funil)
+    // ordem = igual WhatsApp (mais recente no topo). Só as FIXADAS vão pro topo (igual WhatsApp).
+    arr.sort((a,b)=>(b.fixada?1:0)-(a.fixada?1:0));
     if(!arr.length){rows.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma conversa ainda.',style:'padding:16px;font-size:13px;text-align:center'}));return;}
     arr.forEach(c=>{ const row=EL('div','warow'+(S.convSel&&(c.telefone||'').replace(/\D/g,'')===String(S.convSel).replace(/\D/g,'')?' on':''));
       const av=avatarEl(c,38,true);
@@ -3077,7 +3098,7 @@ function viewConversas(){
       if(unread) row.style.background='color-mix(in srgb,var(--win) 9%,transparent)';
       const _nomeConv=nomeDaConversa(c);
       l1.appendChild(Object.assign(EL('div'),{textContent:_nomeConv,style:'font-weight:'+(unread?'700':'600')+';color:'+(unread?'var(--ink)':'inherit')+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto'}));
-      if(c.ultima_dir==='in'&&!c.bloqueada){ const rp=EL('span');rp.textContent='responder · '+tempoCurto(c.ultima_em);rp.style.cssText='flex:0 0 auto;font-size:10px;font-weight:800;color:#fff;background:var(--alert);padding:2px 7px;border-radius:999px;white-space:nowrap';l1.appendChild(rp); }
+      if(c.fixada){ const pin=EL('span');pin.textContent='📌';pin.style.cssText='flex:0 0 auto;font-size:12px';l1.insertBefore(pin,l1.firstChild); }
       mid.appendChild(l1);
       // número do contato na frente, pra identificar sem precisar abrir a conversa
       const _numLabel=telLabel(c.telefone);
@@ -3090,7 +3111,8 @@ function viewConversas(){
       const when=fmtWhen(c.ultima_em);
       rcol.appendChild(Object.assign(EL('div'),{textContent:when,style:'font-size:11.5px;white-space:nowrap;font-weight:'+(unread?'700':'500')+';color:'+(unread?'var(--win)':'var(--muted)')}));
       if(unread){const b=EL('span');b.textContent=c.nao_lidas;b.style.cssText='background:var(--win);color:#fff;font-size:11.5px;font-weight:700;min-width:20px;height:20px;border-radius:999px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center';rcol.appendChild(b);}
-      row.appendChild(av);row.appendChild(mid);row.appendChild(rcol);
+      const menuBtn=EL('button');menuBtn.innerHTML='⋮';menuBtn.title='Opções';menuBtn.style.cssText='flex:0 0 auto;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;padding:2px 4px;border-radius:8px;line-height:1;align-self:center';menuBtn.onclick=(ev)=>{ev.stopPropagation();openConvMenu(c);};
+      row.appendChild(av);row.appendChild(mid);row.appendChild(rcol);row.appendChild(menuBtn);
       // segurar na conversa = prévia (peek, igual WhatsApp); toque normal abre
       let _lpT=null,_lpFired=false;
       const lpStart=()=>{ _lpFired=false; _lpT=setTimeout(()=>{ _lpT=null;_lpFired=true; try{if(navigator.vibrate)navigator.vibrate(12);}catch(_){} openConversaPreview(c); },470); };
