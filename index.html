@@ -998,7 +998,7 @@ function cardLead(l){
   if(l.telefone && canTab('conversas')){ const wb=EL('button','qb','💬 Conversa');wb.onclick=ev=>{ev.stopPropagation();S.convSel=l.telefone;S.tab='conversas';try{renderShell();}catch(_){}render();};qa.appendChild(wb); }
   if(['lead','conversa','followup'].includes(e)){
     const ag=EL('button','qb go','📅 Agendar');ag.onclick=ev=>{ev.stopPropagation();openAgendamento(null,{cliente_nome:l.nome,cliente_telefone:l.telefone,lead_id:l.id})};qa.appendChild(ag);
-    if(e!=='followup'){const fu=EL('button','qb','Follow-up');fu.onclick=ev=>{ev.stopPropagation();move(l,'followup')};qa.appendChild(fu);}
+    if(e!=='followup'){const fu=EL('button','qb','Follow-up');fu.onclick=async ev=>{ev.stopPropagation();if(!await confirmar({titulo:'Mover pra Follow-up?',texto:'O card sai de "Em conversa" e vai pro Follow-up.',ok:'Mover'}))return;move(l,'followup')};qa.appendChild(fu);}
   }
   if(qa.children.length) c.appendChild(qa);
   return c;
