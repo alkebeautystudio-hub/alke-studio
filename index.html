@@ -3067,9 +3067,7 @@ function viewConversas(){
     // UNIFICA com/sem o 9 (e 55): uma linha por número, somando não-lidas e preferindo o nome real
     const _real=(n)=>!!(n&&n.trim()&&!/^cliente\s*\d{3,4}$/i.test(n.trim()));
     const _seenC={},_ded=[]; for(const c of arr){ const k=canonTel(c.telefone)||((c.telefone||'').replace(/\D/g,'')); if(!k){_ded.push(c);continue;} if(_seenC[k]){ const keep=_seenC[k]; keep.nao_lidas=(keep.nao_lidas||0)+(c.nao_lidas||0); if(!_real(keep.nome)&&_real(c.nome))keep.nome=c.nome; continue; } const cc=Object.assign({},c); _seenC[k]=cc; _ded.push(cc); } arr=_ded;
-    // quem está ESPERANDO resposta (última msg foi da cliente) sobe pro topo
-    const _esp=c=>c.ultima_dir==='in'&&!c.bloqueada;
-    arr.sort((a,b)=>{ const ea=_esp(a)?1:0,eb=_esp(b)?1:0; if(ea!==eb)return eb-ea; if(ea)return new Date(a.ultima_em||0)-new Date(b.ultima_em||0); return new Date(b.ultima_em||0)-new Date(a.ultima_em||0); });
+    // ordem = igual WhatsApp (mais recente no topo); NÃO reordena por "responder" (isso é só no Funil)
     if(!arr.length){rows.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma conversa ainda.',style:'padding:16px;font-size:13px;text-align:center'}));return;}
     arr.forEach(c=>{ const row=EL('div','warow'+(S.convSel&&(c.telefone||'').replace(/\D/g,'')===String(S.convSel).replace(/\D/g,'')?' on':''));
       const av=avatarEl(c,38,true);
