@@ -854,7 +854,7 @@ function viewFunil(){
   if(agendados.length) cats.push({key:'agendados',label:'Agendados',n:agendados.length,cls:'gold',ic:ICON.cal});
   if(cats.length||S.funilFiltro){
     const ach=EL('div','achips');
-    cats.forEach(c=>{const b=EL('button','achip '+c.cls+(S.funilFiltro===c.key?' on':''));b.innerHTML=c.ic+'<span class="ct">'+c.n+'</span><span>'+c.label+'</span>';b.onclick=setF(c.key);ach.appendChild(b);});
+    cats.forEach(c=>{const b=EL('button','achip '+c.cls+(S.funilFiltro===c.key?' on':''));b.innerHTML=c.ic+'<span>'+c.label+' <span class="ct">('+c.n+')</span></span>';b.onclick=setF(c.key);ach.appendChild(b);});
     if(S.funilFiltro){const vb=EL('button','achip flat');vb.innerHTML='<span>← Ver funil</span>';vb.onclick=()=>{S.funilFiltro=null;render();};ach.appendChild(vb);}
     w.appendChild(ach);
   }
