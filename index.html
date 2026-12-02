@@ -692,6 +692,10 @@ function soon(t,d){const w=EL('div');w.appendChild(pageHead(t));const s=EL('div'
 // ---------- FUNIL ----------
 function diasSemResposta(l){ const c=l.telefone&&(S.conversas||[]).find(x=>x.telefone&&canonTel(x.telefone)===canonTel(l.telefone)); const base=c&&c.ultima_em?new Date(c.ultima_em):(l.atualizado_em?new Date(l.atualizado_em):null); if(!base)return -1; return Math.floor((Date.now()-base.getTime())/864e5); }
 function diasDesdeVisita(l){ return l.realizado_em?Math.floor((Date.now()-new Date(l.realizado_em))/864e5):-1; }
+function convDoLead(l){ return l&&l.telefone&&(S.conversas||[]).find(x=>x.telefone&&canonTel(x.telefone)===canonTel(l.telefone)); }
+function tempoCurto(em){ if(!em)return ''; const h=(Date.now()-new Date(em).getTime())/36e5; if(h<0)return ''; if(h<1)return 'agora'; if(h<24)return Math.floor(h)+'h'; return Math.floor(h/24)+'d'; }
+// quantas vezes a cliente já realizou (pra badge 1º atendimento / cliente / Xª vez)
+function vezesRealizou(l){ let n=(S.agendamentos||[]).filter(a=>a.lead_id===l.id&&a.status==='realizado').length; if(n===0&&l.realizado_em)n=1; return n; }
 // filtro de recência do "Realizou"/"Não veio": S.fRealizou = '7' | '30' | '90' | 'todas' (padrão 90)
 function realizouFiltrados(items){ const f=String(S.fRealizou||'90'); if(f==='todas')return items; const lim=Date.now()-(Number(f)||90)*864e5; return items.filter(l=>l.realizado_em && new Date(l.realizado_em).getTime()>=lim); }
 const contaDias=(items,key)=>key==='todas'?items.length:items.filter(l=>l.realizado_em&&(Date.now()-new Date(l.realizado_em).getTime())<Number(key)*864e5).length;
@@ -744,7 +748,7 @@ function leadAlert(l){
   if(l.etapa==='retorno' && l.retorno){const dd=Math.ceil((new Date(l.retorno+'T00:00:00')-new Date())/864e5); if(dd<=0)return{cls:'al',txt:'retorno atrasado'}; if(dd<=7)return{cls:'wn',txt:'retorno em '+dd+'d'};}
   if(l.etapa==='realizou' && !l.retorno && l.realizado_em){const dias=Math.floor((new Date()-new Date(l.realizado_em))/864e5); if(dias>=20)return{cls:'al',txt:dias+' dias sem ir'}; if(dias>=10)return{cls:'wn',txt:dias+' dias sem ir'};}
   if(l.proxima_acao_em && new Date(l.proxima_acao_em)<new Date()) return {cls:'al',txt:'atrasado'};
-  if(l.etapa==='conversa' && !l.proxima_acao_em) return {cls:'wn',txt:'responder'};
+  if(l.etapa==='conversa'){ const c=convDoLead(l); if(c&&c.ultima_dir==='in') return {cls:'al',txt:'responder · '+tempoCurto(c.ultima_em)}; const dd=diasSemResposta(l); return {cls:'',txt:dd>0?('aguardando ela · '+dd+'d'):'em conversa'}; }
   return null;
 }
 // painel: quantos leads de cada canal + quantos viraram atendimento (eficiência)
@@ -942,48 +946,61 @@ function cardLead(l){
   c.ondragend=()=>{c.style.opacity=1};
   c.appendChild(EL('div','nm',l.nome||'Sem nome'));
   // serviços da cliente (cada profissional marca o dela DENTRO do card)
-  if(servs.length){
-    servs.slice(0,3).forEach(a=>{
+  // só os atendimentos MARCADOS (os que vão acontecer). Realizados/faltas ficam DENTRO do card (aba Atividades).
+  const servsView=servs.filter(a=>a.status==='marcado');
+  if(servsView.length){
+    servsView.slice(0,3).forEach(a=>{
       const sv=servById(a.servico_id),pro=proById(a.profissional_id);
       const line=EL('div','svline');
-      const ic=EL('span','svic'); ic.textContent=a.status==='realizado'?'✓':a.status==='faltou'?'✕':'•';
-      ic.style.color=a.status==='realizado'?'var(--win)':a.status==='faltou'?'var(--alert)':'var(--muted)';
+      const ic=EL('span','svic'); ic.textContent='•'; ic.style.color='var(--muted)';
       line.appendChild(ic);
-      const t=EL('span','svtx',(sv.nome||(a.servico_id?'serviço':'⏳ A definir'))+' · '+(pro.nome||''));
-      if(a.status==='faltou')t.style.textDecoration='line-through';
-      line.appendChild(t);
-      const quando=a.status==='realizado'?(a.realizado_em||a.inicio):a.inicio;
-      if(quando)line.appendChild(EL('span','svdt',new Date(quando).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})));
-      const vf=valorMostra(a);
-      if(a.status==='realizado'&&vf!=null&&canMoney(a.profissional_id))line.appendChild(EL('span','svval',fmt(vf)));
+      line.appendChild(EL('span','svtx',(sv.nome||(a.servico_id?'serviço':'⏳ A definir'))+' · '+(pro.nome||'')));
+      if(a.inicio)line.appendChild(EL('span','svdt',new Date(a.inicio).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})));
       c.appendChild(line);
     });
-    if(servs.length>3){ const mais=servs.length-3; c.appendChild(Object.assign(EL('div','svline'),{textContent:'+ '+mais+' serviço'+(mais>1?'s':'')+' · toque pra ver',style:'color:var(--muted);font-size:11.5px;padding-left:18px'})); }
-  } else {
-    c.appendChild(EL('div','mini','sem serviço — toque pra agendar'));
+    if(servsView.length>3){ const mais=servsView.length-3; c.appendChild(Object.assign(EL('div','svline'),{textContent:'+ '+mais+' atendimento'+(mais>1?'s':'')+' · toque pra ver',style:'color:var(--muted);font-size:11.5px;padding-left:18px'})); }
+  } else if(['lead','conversa','followup'].includes(l.etapa||'lead')){
+    c.appendChild(EL('div','mini','sem agendamento — toque pra agendar'));
   }
   if(l.proxima_acao) c.appendChild(EL('div','mini','→ '+l.proxima_acao));
   const tags=EL('div','tags');
   if(l.origem) tags.appendChild(EL('span','tag org',l.origem));
-  // Realizou: contador de dias desde o último atendimento (em TODOS os cards; cor avisa quem sumiu)
-  if((l.etapa||'')==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); const cls=d>=20?'al':d>=10?'wn':''; tags.appendChild(EL('span','tag '+cls, d<=0?'atendida hoje':d+'d desde o atendimento')); }
+  // badge: gente nova x quem já volta
+  const vz=vezesRealizou(l);
+  if(vz>=2) tags.appendChild(EL('span','tag',vz+'ª vez'));
+  else if(vz===1) tags.appendChild(EL('span','tag','cliente'));
+  else if((l.etapa||'')==='agendada') tags.appendChild(EL('span','tag','1º atendimento'));
+  // aviso PRINCIPAL por etapa (o card fala sozinho)
+  const et=l.etapa||'lead';
+  if(et==='realizou' && !l.retorno && l.realizado_em){ const d=diasDesdeVisita(l); const cls=d>=20?'al':d>=10?'wn':''; tags.appendChild(EL('span','tag '+cls, d<=0?'atendida hoje':d+'d desde o atendimento')); }
+  else if(et==='lead'){ const d=l.criado_em?Math.floor((Date.now()-new Date(l.criado_em))/864e5):-1; if(d>=0) tags.appendChild(EL('span','tag',d===0?'novo hoje':'novo · '+d+'d')); }
+  else if(et==='naoveio'){ tags.appendChild(EL('span','tag al','faltou — remarcar?')); }
+  else if(et==='agendada'){
+    const prox=servs.filter(a=>a.status==='marcado'&&a.inicio).sort((a,b)=>new Date(a.inicio)-new Date(b.inicio))[0];
+    if(prox){ const dt=new Date(prox.inicio), ag=new Date(); const dd=Math.floor((new Date(dt.getFullYear(),dt.getMonth(),dt.getDate())-new Date(ag.getFullYear(),ag.getMonth(),ag.getDate()))/864e5); const pro=proById(prox.profissional_id); const pn=pro.nome?(' · '+pro.nome.split(' ')[0]):'';
+      if(dt<ag){ tags.appendChild(EL('span','tag al','⏰ passou — marcar')); }
+      else { const q= dd===0?'hoje':dd===1?'amanhã':dt.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}); tags.appendChild(EL('span','tag '+(dd===0?'wn':''), q+' '+hhmm(dt)+pn)); }
+      if(prox.confirm_enviada_em){ const cc=convDoLead(l); const okc=cc&&cc.ultima_dir==='in'&&cc.ultima_em&&new Date(cc.ultima_em)>new Date(prox.confirm_enviada_em); tags.appendChild(EL('span','tag '+(okc?'':'wn'), okc?'✅ confirmou':'⏳ aguard. confirmação')); }
+    }
+  }
   else { const al=leadAlert(l); if(al) tags.appendChild(EL('span','tag '+al.cls,al.txt)); }
   if(l.retorno){const dd=Math.ceil((new Date(l.retorno)-new Date())/864e5);if(dd<=7)tags.appendChild(EL('span','tag wn',dd<=0?'retorno hoje':'retorno '+dd+'d'));}
-  if((l.etapa||'')==='followup'){ const _d=diasSemResposta(l); if(_d>=0){ tags.appendChild(EL('span','tag '+(_d>=20?'al':'wn'),(_d<=0?'hoje':_d+'d sem resposta'))); } }
+  if(et==='followup'){ const _d=diasSemResposta(l); if(_d>=0){ tags.appendChild(EL('span','tag '+(_d>=20?'al':'wn'),(_d<=0?'hoje':_d+'d sem resposta'))); } }
   const bd=bdayInfo(l.nascimento);
   if(bd){
     if(bd.today){tags.appendChild(EL('span','tag money','🎂 aniversário hoje'));c.style.background='var(--goldsoft)';}
     else tags.appendChild(EL('span','tag','🎂 '+String(bd.dia).padStart(2,'0')+'/'+String(bd.mes+1).padStart(2,'0')));
   }
   if(tags.children.length) c.appendChild(tags);
-  // atalho só pra quem ainda não agendou; marcar serviço é DENTRO do card
+  // ações rápidas: 💬 abrir conversa (qualquer etapa) + agendar/follow pra quem ainda não agendou
   const e=l.etapa||'lead';
+  const qa=EL('div','qa');
+  if(l.telefone && canTab('conversas')){ const wb=EL('button','qb','💬 Conversa');wb.onclick=ev=>{ev.stopPropagation();S.convSel=l.telefone;S.tab='conversas';try{renderShell();}catch(_){}render();};qa.appendChild(wb); }
   if(['lead','conversa','followup'].includes(e)){
-    const qa=EL('div','qa');
     const ag=EL('button','qb go','📅 Agendar');ag.onclick=ev=>{ev.stopPropagation();openAgendamento(null,{cliente_nome:l.nome,cliente_telefone:l.telefone,lead_id:l.id})};qa.appendChild(ag);
     if(e!=='followup'){const fu=EL('button','qb','Follow-up');fu.onclick=ev=>{ev.stopPropagation();move(l,'followup')};qa.appendChild(fu);}
-    c.appendChild(qa);
   }
+  if(qa.children.length) c.appendChild(qa);
   return c;
 }
 async function move(l,etapa){
@@ -3050,6 +3067,9 @@ function viewConversas(){
     // UNIFICA com/sem o 9 (e 55): uma linha por número, somando não-lidas e preferindo o nome real
     const _real=(n)=>!!(n&&n.trim()&&!/^cliente\s*\d{3,4}$/i.test(n.trim()));
     const _seenC={},_ded=[]; for(const c of arr){ const k=canonTel(c.telefone)||((c.telefone||'').replace(/\D/g,'')); if(!k){_ded.push(c);continue;} if(_seenC[k]){ const keep=_seenC[k]; keep.nao_lidas=(keep.nao_lidas||0)+(c.nao_lidas||0); if(!_real(keep.nome)&&_real(c.nome))keep.nome=c.nome; continue; } const cc=Object.assign({},c); _seenC[k]=cc; _ded.push(cc); } arr=_ded;
+    // quem está ESPERANDO resposta (última msg foi da cliente) sobe pro topo
+    const _esp=c=>c.ultima_dir==='in'&&!c.bloqueada;
+    arr.sort((a,b)=>{ const ea=_esp(a)?1:0,eb=_esp(b)?1:0; if(ea!==eb)return eb-ea; if(ea)return new Date(a.ultima_em||0)-new Date(b.ultima_em||0); return new Date(b.ultima_em||0)-new Date(a.ultima_em||0); });
     if(!arr.length){rows.appendChild(Object.assign(EL('div','muted'),{textContent:'Nenhuma conversa ainda.',style:'padding:16px;font-size:13px;text-align:center'}));return;}
     arr.forEach(c=>{ const row=EL('div','warow'+(S.convSel&&(c.telefone||'').replace(/\D/g,'')===String(S.convSel).replace(/\D/g,'')?' on':''));
       const av=avatarEl(c,38,true);
@@ -3059,6 +3079,7 @@ function viewConversas(){
       if(unread) row.style.background='color-mix(in srgb,var(--win) 9%,transparent)';
       const _nomeConv=nomeDaConversa(c);
       l1.appendChild(Object.assign(EL('div'),{textContent:_nomeConv,style:'font-weight:'+(unread?'700':'600')+';color:'+(unread?'var(--ink)':'inherit')+';overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 auto'}));
+      if(c.ultima_dir==='in'&&!c.bloqueada){ const rp=EL('span');rp.textContent='responder · '+tempoCurto(c.ultima_em);rp.style.cssText='flex:0 0 auto;font-size:10px;font-weight:800;color:#fff;background:var(--alert);padding:2px 7px;border-radius:999px;white-space:nowrap';l1.appendChild(rp); }
       mid.appendChild(l1);
       // número do contato na frente, pra identificar sem precisar abrir a conversa
       const _numLabel=telLabel(c.telefone);
