@@ -1639,7 +1639,8 @@ function caixa(){
   // material: só conta o das profissionais cujo material é POR CONTA DO STUDIO (material_studio=true); as que pagam o próprio não entram.
   let entradas=0,material=0; vendasMes().forEach(a=>{const p=proById(a.profissional_id); if(!p.socia){ entradas+=(valorAt(a)||0)*(pctPro(p)/100); if(p.material_studio) material+=custoAt(a)||0; }});
   const meses=mesesNoRange();
-  const fixos=(S.custosFixos||[]).filter(f=>meses.has((f.mes||'').slice(0,7))).reduce((s,f)=>s+(Number(f.valor)||0),0);
+  // só os fixos pagos pelo Studio/caixa abatem o lucro. Os que uma sócia pagou do bolso entram no ACERTO (não no lucro), igual os gastos variáveis.
+  const fixos=(S.custosFixos||[]).filter(f=>meses.has((f.mes||'').slice(0,7)) && !f.pago_por).reduce((s,f)=>s+(Number(f.valor)||0),0);
   const gastos=(S.despesas||[]).filter(d=>meses.has((d.mes||'').slice(0,7))).reduce((s,d)=>s+(Number(d.valor)||0),0);
   // salários das profissionais (não-sócias) saem do que elas geram pro Studio → abatem o lucro. × nº de meses do período.
   const salarios=(S.pros||[]).filter(p=>!p.socia&&!p.admin).reduce((s,p)=>s+(Number(p.salario_fixo)||0),0)*Math.max(1,meses.size);
@@ -1726,6 +1727,8 @@ function custosFixosPanel(){
     chk.onchange=async()=>{ await sb.from('custos_fixos').update({pago:chk.checked}).eq('id',f.id); await loadAll(); render(); };
     l.appendChild(chk);
     const nm=EL('div');nm.style.minWidth='0';nm.appendChild(Object.assign(EL('div'),{textContent:f.descricao||'—',style:'font-weight:600;font-size:13.5px'+(f.pago?';text-decoration:line-through;opacity:.6':'')}));nm.appendChild(Object.assign(EL('div'),{textContent:f.pago?'✓ pago':'pendente',style:'font-size:11px;font-weight:700;color:'+(f.pago?'var(--win)':'var(--warn)')}));
+    const _soc=(S.pros||[]).filter(pp=>pp.socia);
+    if(_soc.length===2){ const pp=sel([['','Studio / caixa'],..._soc.map(s=>[s.id,(s.nome||'').split(' ')[0]+' pagou sozinha'])], f.pago_por||''); pp.style.cssText='margin-top:5px;font-size:11.5px;max-width:170px;padding:4px 8px'; pp.title='Quem pagou esse fixo'; pp.onchange=async()=>{ await sb.from('custos_fixos').update({pago_por:pp.value||null}).eq('id',f.id); await loadAll(); render(); }; nm.appendChild(pp); }
     l.appendChild(nm); row.appendChild(l);
     const rt=EL('div');rt.style.cssText='display:flex;align-items:center;gap:6px';
     const vi=inp('number',v);vi.style.cssText='max-width:100px;text-align:right';
@@ -1775,6 +1778,8 @@ function acertoCalc(mes){
   const soc=S.pros.filter(p=>p.socia); if(soc.length!==2) return null;
   const A=soc[0],B=soc[1]; const paid={}; soc.forEach(s=>paid[s.id]=0);
   (S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mes).forEach(d=>{ if(paid[d.profissional_id]!=null) paid[d.profissional_id]+=Number(d.valor)||0; });
+  // fixos que uma sócia pagou sozinha também entram no acerto (quem pagou do bolso)
+  (S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mes && f.pago_por).forEach(f=>{ if(paid[f.pago_por]!=null) paid[f.pago_por]+=Number(f.valor)||0; });
   const diff=(paid[A.id]-paid[B.id])/2; // >0: B deve A | <0: A deve B
   const credor = diff>=0?A:B, devedor = diff>=0?B:A; const alvo=Math.abs(diff);
   // acertos já registrados NESSE mês (na direção devedor→credor abatem; o contrário soma)
@@ -1786,11 +1791,11 @@ function acertoPanel(){
   const mes=(S.finMes||hojeBR().slice(0,7));
   const ac=acertoCalc(mes); if(!ac) return EL('div');
   const p=EL('div','panel'); p.appendChild(EL('h3',null,'Acerto entre as sócias'));
-  p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Só os gastos variáveis DESTE mês. Cada mês é independente — não acumula pro próximo.'}));
+  p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Gastos variáveis + fixos que uma sócia pagou sozinha, DESTE mês. Cada mês é independente — não acumula pro próximo.'}));
   ac.soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome+' pagou')); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(ac.paid[s.id])})); p.appendChild(row); });
   const box=EL('div');box.style.cssText='margin-top:12px;padding:13px;border-radius:12px;font-size:14px';
   const temGasto=(ac.paid[ac.A.id]+ac.paid[ac.B.id])>0.01;
-  if(ac.alvo<0.01){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML = temGasto?'<b>✓ Tá quite nesse mês</b> — as duas gastaram igual.':'Nenhum gasto variável nesse mês.'; }
+  if(ac.alvo<0.01){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML = temGasto?'<b>✓ Tá quite nesse mês</b> — as duas pagaram igual.':'Nenhum gasto do bolso nesse mês.'; }
   else if(ac.quitado){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML='<b>✓ Acertado nesse mês</b> — a dívida desse mês já foi paga.'; }
   else { box.style.background='var(--goldsoft)'; box.innerHTML='<b>'+ac.devedor.nome+'</b> passa <b class="gold">'+fmt(ac.valor)+'</b> pra <b>'+ac.credor.nome+'</b> pra ficar quite nesse mês.'; }
   p.appendChild(box);
