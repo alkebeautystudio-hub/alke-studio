@@ -1352,9 +1352,25 @@ function caixaDoMes(mesK){
   const custos=material+fixos+gastos+salarios; const lucro=entradas;
   return {entradas,material,fixos,salarios,gastos,custos,saidas:custos,lucro};
 }
+// garante que o mês tenha os fixos (traz do mês anterior mais recente, como PENDENTE) — fixo é recorrente
+async function ensureFixos(mes){
+  try{
+    if(!(isAdmin()||isSocia())) return false;
+    if((S.custosFixos||[]).some(f=>(f.mes||'').slice(0,7)===mes)) return false;
+    const antes=[...new Set((S.custosFixos||[]).map(f=>(f.mes||'').slice(0,7)))].filter(m=>m<mes).sort();
+    const src=antes[antes.length-1]; if(!src) return false;
+    const base=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===src);
+    if(!base.length) return false;
+    const {error}=await sb.from('custos_fixos').insert(base.map(f=>({descricao:f.descricao,valor:f.valor,mes:mes+'-01',pago:false,pago_por:null})));
+    if(error) return false;
+    const r=await sb.from('custos_fixos').select('*'); S.custosFixos=(r&&r.data)||S.custosFixos;
+    return true;
+  }catch(_){ return false; }
+}
 function viewFinanceiro(){
   const w=EL('div'); w.appendChild(pageHead('Financeiro','A pagar às profissionais'));
   if(!S.finMes) S.finMes=new Date().toISOString().slice(0,7);
+  ensureFixos(S.finMes).then(ok=>{ if(ok && S.tab==='financeiro') render(); });
   let [yy,mm]=S.finMes.split('-').map(Number);
   const shift=(d)=>{ let y=yy,m=mm+d; if(m<1){m=12;y--;} if(m>12){m=1;y++;} S.finMes=y+'-'+String(m).padStart(2,'0'); render(); };
   const bar=EL('div');bar.style.cssText='display:flex;align-items:center;justify-content:center;gap:12px;margin:12px 0 4px';
@@ -1479,6 +1495,8 @@ function viewPainel(){
         const metEst=caixa().lucro/2; // metade do lucro do Studio (das profissionais)
         g.appendChild(tile('Parte do Studio (½)',fmt(metEst),metEst>=0?'pos':'neg'));
         g.appendChild(tile('Total pra ela',fmt(lucroServ+metEst),(lucroServ+metEst)>=0?'pos':'neg'));
+        const cmet=caixa().custos/2; const resEla=(lucroServ+metEst)-cmet;
+        g.appendChild(tile('Resultado c/ custos (demonst.)',fmt(resEla),resEla>=0?'pos':'neg'));
       }
       const tx=taxas(S.dashPro);
       g.appendChild(tile('Agendados',String(tx.ag)));
@@ -1653,7 +1671,9 @@ function caixaPanel(){
   const detalhe=['fixos '+fmt(cx.fixos),'variáveis '+fmt(cx.gastos),cx.salarios>0?'salários '+fmt(cx.salarios):'',cx.material>0?'material '+fmt(cx.material):''].filter(Boolean).join(' · ');
   p.appendChild(card('var(--win)','💚 LUCRO DO STUDIO (limpo)',cx.lucro,'o que o Studio recolheu das profissionais'));
   p.appendChild(card('var(--gold)','🧾 CUSTO DO STUDIO (este mês)',cx.custos,detalhe));
-  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:9px;font-size:11.5px',textContent:'O lucro vai LIMPO pras sócias (metade de cada). Os custos são separados — e quando UMA sócia paga algo sozinha, entra no acerto (quem deve quem), lá no Financeiro.'}));
+  const resultado=cx.lucro-cx.custos;
+  p.appendChild(card(resultado>=0?'var(--win)':'var(--alert)', resultado>=0?'📊 RESULTADO (lucro − custos)':'📊 RESULTADO — PREJUÍZO', resultado, 'só demonstrativo · se o estúdio se paga ou não'));
+  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:9px;font-size:11.5px',textContent:'O lucro vai LIMPO pras sócias (metade de cada). O "Resultado" é só demonstrativo (lucro − custos) — NÃO muda o que cada uma recebe. Custo que UMA sócia paga sozinha entra no acerto (quem deve quem), no Financeiro.'}));
   return p;
 }
 function despesasPanel(){
