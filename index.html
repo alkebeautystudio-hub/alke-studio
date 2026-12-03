@@ -1409,6 +1409,7 @@ function viewFinanceiro(){
     const grid=EL('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:12px';
     const cell=(lb,vl,strong,col)=>{const d=EL('div');d.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px';d.appendChild(Object.assign(EL('div','muted'),{textContent:lb,style:'font-size:11.5px'}));d.appendChild(Object.assign(EL('div'),{textContent:vl,style:'font-weight:800;margin-top:3px;font-size:'+(strong?'18px':'15px')+(col?(';color:'+col):'')}));return d;};
     grid.appendChild(cell('Bruto (fez)',fmt(bruto)));
+    grid.appendChild(cell('Vai pro Studio ('+pct+'%)',fmt(recolhido)));
     grid.appendChild(cell('Comissão dela',fmt(comissao)));
     if(salario>0) grid.appendChild(cell('Salário fixo',fmt(salario)));
     grid.appendChild(cell('Total do mês',fmt(dela),true,'var(--gold)'));
