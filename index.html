@@ -1345,7 +1345,7 @@ function caixaDoMes(mesK){
     entradas+=(valorAt(a)||0)*(pctPro(p)/100);
     if(p.material_studio) material+=custoAt(a)||0;
   });
-  const fixos=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mesK).reduce((s,f)=>s+(Number(f.valor)||0),0);
+  const fixos=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mesK && f.pago).reduce((s,f)=>s+(Number(f.valor)||0),0);
   const gastos=(S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mesK).reduce((s,d)=>s+(Number(d.valor)||0),0);
   const salarios=(S.pros||[]).filter(p=>!p.socia&&!p.admin).reduce((s,p)=>s+(Number(p.salario_fixo)||0),0);
   // LUCRO LIMPO: não desconta nada. Custos (material estúdio + fixos + variáveis + salários) saem das sócias, acertados à parte.
@@ -1649,8 +1649,8 @@ function caixa(){
   // material: só conta o das profissionais cujo material é POR CONTA DO STUDIO (material_studio=true); as que pagam o próprio não entram.
   let entradas=0,material=0; vendasMes().forEach(a=>{const p=proById(a.profissional_id); if(!p.socia){ entradas+=(valorAt(a)||0)*(pctPro(p)/100); if(p.material_studio) material+=custoAt(a)||0; }});
   const meses=mesesNoRange();
-  // fixos NÃO entram no lucro — são acertados à parte (quem pagou sozinha → acerto). Aqui só o total, pra exibição.
-  const fixos=(S.custosFixos||[]).filter(f=>meses.has((f.mes||'').slice(0,7))).reduce((s,f)=>s+(Number(f.valor)||0),0);
+  // fixos só contam no custo depois de PAGOS (pendente não conta). NÃO entram no lucro — custo à parte.
+  const fixos=(S.custosFixos||[]).filter(f=>meses.has((f.mes||'').slice(0,7)) && f.pago).reduce((s,f)=>s+(Number(f.valor)||0),0);
   const gastos=(S.despesas||[]).filter(d=>meses.has((d.mes||'').slice(0,7))).reduce((s,d)=>s+(Number(d.valor)||0),0);
   // salários das profissionais (não-sócias) saem do que elas geram pro Studio → abatem o lucro. × nº de meses do período.
   const salarios=(S.pros||[]).filter(p=>!p.socia&&!p.admin).reduce((s,p)=>s+(Number(p.salario_fixo)||0),0)*Math.max(1,meses.size);
