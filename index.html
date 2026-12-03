@@ -1496,8 +1496,8 @@ function viewPainel(){
         g.appendChild(tile('Parte do Studio (½)',fmt(metEst),metEst>=0?'pos':'neg'));
         g.appendChild(tile('Total pra ela',fmt(lucroServ+metEst),(lucroServ+metEst)>=0?'pos':'neg'));
         const cmet=caixa().custos/2; const resEla=(lucroServ+metEst)-cmet;
-        g.appendChild(tile('Custo do estúdio (sua metade)',fmt(cmet),'neg'));
-        g.appendChild(tile('Resultado c/ custos (demonst.)',fmt(resEla),resEla>=0?'pos':'neg'));
+        g.appendChild(tile('Sua parte dos custos (50% do estúdio)',fmt(cmet),'neg'));
+        g.appendChild(tile('Resultado (já tirando os 50%)',fmt(resEla),resEla>=0?'pos':'neg'));
       }
       const tx=taxas(S.dashPro);
       g.appendChild(tile('Agendados',String(tx.ag)));
