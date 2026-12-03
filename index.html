@@ -1496,12 +1496,11 @@ function viewPainel(){
         g.appendChild(tile('Parte do Studio (½)',fmt(metEst),metEst>=0?'pos':'neg'));
         g.appendChild(tile('Total pra ela',fmt(lucroServ+metEst),(lucroServ+metEst)>=0?'pos':'neg'));
         const cmet=caixa().custos/2; const resEla=(lucroServ+metEst)-cmet;
+        g.appendChild(tile('Custo do estúdio (sua metade)',fmt(cmet),'neg'));
         g.appendChild(tile('Resultado c/ custos (demonst.)',fmt(resEla),resEla>=0?'pos':'neg'));
       }
       const tx=taxas(S.dashPro);
       g.appendChild(tile('Agendados',String(tx.ag)));
-      g.appendChild(tile('Comparecimento',tx.base?tx.comp+'%':'—','pos'));
-      g.appendChild(tile('Faltas',tx.fa+(tx.base?' · '+tx.falta+'%':''),'neg'));
       w.appendChild(g);
       w.appendChild(historicoPanel(S.dashPro,{bruto:true,pct:naoSocia?pct:0}));
       return w;
@@ -1516,8 +1515,6 @@ function viewPainel(){
       g.appendChild(tile('Realizados',String(vendasMes().length)));
       const txG=taxas(null);
       g.appendChild(tile('Agendados',String(txG.ag)));
-      g.appendChild(tile('Comparecimento',txG.base?txG.comp+'%':'—','pos'));
-      g.appendChild(tile('Faltas',txG.fa+(txG.base?' · '+txG.falta+'%':''),'neg'));
       w.appendChild(g);
     } else {
       // SÓCIA: o faturamento "dividido" = só o das PROFISSIONAIS (não-sócias). Mas ela VÊ caixa, despesas e cada profissional. Só não vê o individual da outra sócia.
@@ -1531,8 +1528,6 @@ function viewPainel(){
       g.appendChild(tile('Ticket médio',fmt(nS?fatS/nS:0)));
       const txS=taxas(null);
       g.appendChild(tile('Agendados',String(txS.ag)));
-      g.appendChild(tile('Comparecimento',txS.base?txS.comp+'%':'—','pos'));
-      g.appendChild(tile('Faltas',txS.fa+(txS.base?' · '+txS.falta+'%':''),'neg'));
       w.appendChild(g);
     }
     const pan=EL('div','panel'); pan.appendChild(EL('h3',null,'Por profissional'));
@@ -1710,7 +1705,7 @@ function openDespesa(){
   m.appendChild(field('Comprovante (opcional)',file));
   const act=EL('div','mactions');const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
-  save.onclick=async()=>{ save.textContent='Salvando…';save.disabled=true; let url=null; if(file.files&&file.files[0]) url=await uploadComprovante(file.files[0]); await sb.from('despesas').insert({profissional_id:(isAdmin()?(quem.value||S.me.id):S.me.id),descricao:desc.value.trim(),valor:Number(val.value)||0,mes:new Date().toISOString().slice(0,7)+'-01',comprovante_url:url});ov.remove();await loadAll();render();};
+  save.onclick=async()=>{ save.textContent='Salvando…';save.disabled=true; let url=null; try{ if(file.files&&file.files[0]) url=await uploadComprovante(file.files[0]); }catch(_){} const pid=(isAdmin()?(quem.value||S.me.id):S.me.id); const {error}=await sb.from('despesas').insert({profissional_id:pid,descricao:desc.value.trim(),valor:Number(val.value)||0,mes:(S.finMes||new Date().toISOString().slice(0,7))+'-01',comprovante_url:url}); if(error){ alert('Não consegui salvar o gasto: '+error.message); save.disabled=false;save.textContent='Salvar'; return; } ov.remove();await loadAll();render();};
   act.appendChild(cancel);act.appendChild(save);m.appendChild(act);const ov=overlay(m);desc.focus();
 }
 // ===== CUSTOS FIXOS (item a item, por mês, com status pago) =====
