@@ -529,7 +529,8 @@ const canPreco=()=>isAdmin()||isSocia();            // admin/sócia: vê/edita p
 const canServOwn=()=>!canPreco()&&permOf(S.me,'servicos'); // profissional com permissão: mexe só nos DELA
 const canServ=s=>canPreco()||(canServOwn()&&s&&s.profissional_id===S.me.id); // pode ver/editar preço deste serviço
 const pctPro=p=>{const v=Number((p||{}).percentual);return isNaN(v)?30:v};
-const permOf=(p,key)=>{const pm=(p&&p.permissoes)||{}; if(key==='funil')return pm.funil!==false; return !!pm[key];};
+const PERM_DEFAULT_TRUE=['meudia','agenda','clientes','funil','aniversarios','painel','agenda_todas']; // abas já visíveis + ver agenda de todas (padrão ligado)
+const permOf=(p,key)=>{const pm=(p&&p.permissoes)||{}; if(PERM_DEFAULT_TRUE.includes(key))return pm[key]!==false; return !!pm[key];};
 const canExcluirCliente=()=>isAdmin()||isSocia()||permOf(S.me,'excluir_cliente');
 // telefone canônico p/ dedup: ignora país (55) e o 9º dígito → casa manual x WhatsApp. Ex: 31997970600 e 5531997970600 → 3197970600
 function canonTel(t){ let d=String(t||'').replace(/\D/g,''); if(d.startsWith('55')&&d.length>=12) d=d.slice(2); const ddd=d.slice(0,2); let num=d.slice(2); if(num.length===9&&num[0]==='9') num=num.slice(1); return ddd+num.slice(-8); }
@@ -537,7 +538,8 @@ function canonTel(t){ let d=String(t||'').replace(/\D/g,''); if(d.startsWith('55
 function telVariants(t){ const k=canonTel(t); const raw=String(t||'').replace(/\D/g,''); if(!k||k.length<10) return raw?[raw]:[]; const ddd=k.slice(0,2), n8=k.slice(2); const base=ddd+n8, nine=ddd+'9'+n8; const set=new Set([base,nine,'55'+base,'55'+nine]); if(raw)set.add(raw); return [...set]; }
 // acha um lead existente pelo número (qualquer formato). Retorna o lead ou null.
 function leadByTel(tel){ const k=canonTel(tel); if(!k||k.length<9)return null; return (S.leads||[]).find(l=>l.telefone&&canonTel(l.telefone)===k)||null; }
-const canTab=key=>{ if(isAdmin()||isSocia())return true; if(isAtendente())return ATEND_TABS.includes(key); if(key==='funil')return permOf(S.me,'funil'); if(key==='conversas')return permOf(S.me,'conversas'); if(key==='servicos')return permOf(S.me,'servicos'); return true; };
+const canTab=key=>{ if(isAdmin()||isSocia())return true; if(key==='meta'||key==='equipe'||key==='financeiro')return false; if(isAtendente())return ATEND_TABS.includes(key); return permOf(S.me,key); };
+function firstAllowedTab(){ for(const k of ['meudia','agenda','clientes','conversas','funil','painel','aniversarios','servicos']){ if(canTab(k))return k; } return 'agenda'; }
 // valor que o usuário atual PODE ver: sócia/admin veem bruto; profissional vê o líquido dela (já com a % descontada)
 const valorMostra=a=>{const v=valorAt(a); if(v==null)return null; if(isAdmin()||isSocia())return v; return v*(1-pctPro(S.me)/100);};
 const precoDe=l=>{const p=S.precos[l.servico_id];return p?Number(p.preco):null};
@@ -620,7 +622,7 @@ function enhanceLoginPw(){ const s=document.getElementById('senha'); if(!s||s.da
   const box=pwBox(s); box.style.marginBottom='11px'; parent.insertBefore(box,next); }
 function renderShell(){
   let tabs=[['meudia','Meu dia',ICON.sun],['funil','Funil',ICON.funnel],['agenda','Agenda',ICON.cal],['clientes','Clientes',ICON.people],['conversas','Conversas',ICON.chat],['aniversarios','Aniversários',ICON.cake],['servicos','Serviços',ICON.tag],['painel','Dashboard',ICON.chart]];
-  tabs=tabs.filter(t=>{ if(isAtendente())return ATEND_TABS.includes(t[0]); if(t[0]==='funil')return canTab('funil'); if(t[0]==='servicos')return canTab('servicos'); if(t[0]==='conversas')return canTab('conversas'); return true; });
+  tabs=tabs.filter(t=>canTab(t[0]));
   if(isAdmin()||isSocia()){tabs.push(['financeiro','Financeiro',ICON.money]);}
   if(isAdmin()||isSocia()){tabs.push(['equipe','Equipe',ICON.crown]);}
   if(isAdmin()){tabs.push(['meta','Meta',ICON.target]);}
@@ -657,7 +659,7 @@ function renderShell(){
   const bot=document.getElementById('botnav');
   if(bot){ bot.innerHTML='';
     const main=[['meudia','Início',ICON.home],['conversas','Conversas',ICON.chat],['funil','Funil',ICON.funnel],['clientes','Clientes',ICON.people],['agenda','Agenda',ICON.cal]]
-      .filter(([k])=> isAtendente()?ATEND_TABS.includes(k): k==='funil'?canTab('funil'): k==='conversas'?canTab('conversas'): true);
+      .filter(([k])=> canTab(k));
     main.forEach(([k,l,ic])=>{ const b=EL('button',S.tab===k?'on':''); b.innerHTML=ic+'<span>'+l+'</span>';
       if(k==='conversas' && (S.conversas||[]).some(c=>c.nao_lidas>0)) b.insertAdjacentHTML('beforeend','<span class="dot"></span>');
       b.onclick=()=>{S.tab=k;closeDrawer();renderShell();render()}; bot.appendChild(b); });
@@ -668,8 +670,8 @@ function stopAlkeAudio(){ try{ if(window._alkeAudio){window._alkeAudio.el.pause(
 function render(){
   stopAlkeAudio();
   const v=document.getElementById('view'); v.innerHTML='';
-  // se o usuário não pode ver a aba atual, cai no Meu dia
-  if((isAtendente()&&!ATEND_TABS.includes(S.tab))||(S.tab==='funil'&&!canTab('funil'))||(S.tab==='servicos'&&!canTab('servicos'))||(S.tab==='conversas'&&!canTab('conversas'))||(S.tab==='meta'&&!isAdmin())||(S.tab==='equipe'&&!(isAdmin()||isSocia()))||(S.tab==='financeiro'&&!(isAdmin()||isSocia()))) S.tab='meudia';
+  // se o usuário não pode ver a aba atual, cai na primeira aba permitida pra ele
+  { const want=S.tab; if(!canTab(S.tab)) S.tab=firstAllowedTab(); if(S.tab!==want){ try{renderShell();}catch(_){} } }
   if(S.tab==='meudia') v.appendChild(viewMeuDia());
   else if(S.tab==='financeiro') v.appendChild(viewFinanceiro());
   else if(S.tab==='funil') v.appendChild(viewFunil());
@@ -1908,9 +1910,12 @@ function viewAgenda(){
   }
   const pros=S.pros.filter(p=>p.presta_servico!==false);
   if(!pros.length){w.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:14px',textContent:'Cadastre profissionais na aba Equipe primeiro.'}));return w;}
+  // profissional comum vê SÓ a agenda dela, A MENOS que tenha permissão "ver agenda de todas"
+  const soMinha = !isAdmin() && !isSocia() && !isAtendente() && !permOf(S.me,'agenda_todas');
+  if(soMinha){ S.agPro = S.me.id; }
   // filtro de profissional: "Todas" (padrão) ou só uma. Só muda a visualização — continua dando pra agendar pra qualquer uma.
   if(S.agPro && !pros.some(p=>p.id===S.agPro)) S.agPro=null;
-  if(pros.length>1){
+  if(pros.length>1 && !soMinha){
     const chipw=EL('div','row');chipw.style.cssText='gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center';
     chipw.appendChild(Object.assign(EL('span','muted'),{style:'font-size:12px;margin-right:2px',textContent:'Ver:'}));
     const mk=(label,val)=>{const b=EL('button','qk'+(S.agPro===val?' on':''),label);b.onclick=()=>{S.agPro=val;render()};return b;};
@@ -1918,7 +1923,7 @@ function viewAgenda(){
     pros.forEach(p=>{ const b=mk(p.nome,p.id); const d=EL('span','dot');d.style.cssText='background:'+(p.cor||'#A8823A')+';width:8px;height:8px;margin-right:5px;display:inline-block;border-radius:50%';b.prepend(d); chipw.appendChild(b); });
     w.appendChild(chipw);
   }
-  const prosView = S.agPro ? pros.filter(p=>p.id===S.agPro) : pros;
+  const prosView = soMinha ? pros.filter(p=>p.id===S.me.id) : (S.agPro ? pros.filter(p=>p.id===S.agPro) : pros);
   w.appendChild(mes?agMonth(prosView):(sem?agWeek(prosView):agDay(prosView)));
   w.appendChild(Object.assign(EL('p','hint'),{style:'margin-top:8px',textContent: mes?'Toque num dia pra ver os horários dele aqui embaixo.':'Toque num horário vazio pra agendar. O sistema avisa se cair em cima de outra cliente.'}));
   return w;
@@ -3409,7 +3414,7 @@ function openEditarProfissional(p){
   const pctInp=inp('number',p.percentual!=null?p.percentual:30);
   const salInp=inp('number',p.salario_fixo!=null?p.salario_fixo:0);
   const matChk=document.createElement('input');matChk.type='checkbox';matChk.checked=!!p.material_studio;matChk.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
-  const permState=Object.assign({funil:true,servicos:false,conversas:false,excluir_cliente:false}, p.permissoes||{});
+  const permState=Object.assign({meudia:true,agenda:true,clientes:true,funil:true,aniversarios:true,painel:true,agenda_todas:true,servicos:false,conversas:false,excluir_cliente:false}, p.permissoes||{});
   const buildExtra=()=>{ extra.innerHTML='';
     if(papel.value==='atendente'){ extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px',textContent:'A atendente acessa só: Agenda, Conversas (WhatsApp) e Clientes. Sem dashboard, financeiro nem equipe.'})); return; }
     if(papel.value!=='prof')return;
@@ -3418,8 +3423,8 @@ function openEditarProfissional(p){
     extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:-4px 0 6px',textContent:'Se tiver salário, ela recebe o fixo + a comissão (o que sobra da %). Deixe 0 se não tem fixo.'}));
     const matLab=EL('label');matLab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:8px 0;margin-top:2px';matLab.appendChild(matChk);matLab.appendChild(document.createTextNode('O Studio paga o material dela'));extra.appendChild(matLab);
     extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:11.5px;margin:-4px 0 6px',textContent:'Marcado = o custo do material entra como custo do Studio. Desmarcado (padrão) = ela paga o próprio material (sai do que ela recebe).'}));
-    const pw=EL('div');pw.style.cssText='margin-top:4px';pw.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:3px',textContent:'Pode acessar:'}));
-    [['funil','Funil de vendas'],['servicos','Serviços (ver catálogo, sem preço)'],['conversas','Conversas (WhatsApp)']].forEach(([k,l])=>{
+    const pw=EL('div');pw.style.cssText='margin-top:4px';pw.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:3px',textContent:'Pode acessar (desmarque pra liberar só o que quiser — ex: só Agenda + Início):'}));
+    [['meudia','Início (o dia dela)'],['agenda','Agenda'],['clientes','Clientes'],['funil','Funil de vendas'],['conversas','Conversas (WhatsApp)'],['servicos','Serviços (ver catálogo, sem preço)'],['aniversarios','Aniversários'],['painel','Dashboard']].forEach(([k,l])=>{
       const lab=EL('label');lab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:6px 0';
       const cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='width:17px;height:17px;accent-color:var(--gold)';cb.checked=!!permState[k];
       cb.onchange=()=>{permState[k]=cb.checked;};lab.appendChild(cb);lab.appendChild(document.createTextNode(l));pw.appendChild(lab);
@@ -3432,6 +3437,10 @@ function openEditarProfissional(p){
     const cbEx=document.createElement('input');cbEx.type='checkbox';cbEx.style.cssText='width:17px;height:17px;accent-color:var(--gold)';cbEx.checked=!!permState.excluir_cliente;
     cbEx.onchange=()=>{permState.excluir_cliente=cbEx.checked;};labEx.appendChild(cbEx);labEx.appendChild(document.createTextNode('Excluir cliente'));pw2.appendChild(labEx);
     pw2.appendChild(Object.assign(EL('div','muted'),{style:'font-size:11.5px;margin-top:2px',textContent:'Desmarcado (padrão) = ela não consegue excluir cliente, só você e as sócias.'}));
+    const labAll=EL('label');labAll.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:8px 0 6px';
+    const cbAll=document.createElement('input');cbAll.type='checkbox';cbAll.style.cssText='width:17px;height:17px;accent-color:var(--gold)';cbAll.checked=permState.agenda_todas!==false;
+    cbAll.onchange=()=>{permState.agenda_todas=cbAll.checked;};labAll.appendChild(cbAll);labAll.appendChild(document.createTextNode('Ver agenda de TODAS as profissionais'));pw2.appendChild(labAll);
+    pw2.appendChild(Object.assign(EL('div','muted'),{style:'font-size:11.5px;margin-top:2px',textContent:'Marcado (padrão) = vê a agenda de todas. Desmarcado = vê só a agenda dela.'}));
     extra.appendChild(pw2);
   };
   papel.onchange=buildExtra; buildExtra(); m.appendChild(extra);
