@@ -408,7 +408,7 @@ const hojeBR=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMont
 
 const _mStart=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
 const _mEnd=new Date(new Date().getFullYear(),new Date().getMonth()+1,0).toISOString().slice(0,10);
-const S={me:null,pros:[],servicos:[],precos:{},leads:[],fin:{},config:{custo_total_mes:0},despesas:[],custosFixos:[],acertos:[],agendamentos:[],agDay:hojeBR(),agView:'dia',dashFrom:_mStart,dashTo:_mEnd,meuDiaPro:null,tab:'funil',month:monthKey(Date.now())};
+const S={me:null,pros:[],servicos:[],precos:{},leads:[],fin:{},config:{custo_total_mes:0},despesas:[],custosFixos:[],acertos:[],pagamentos:[],agendamentos:[],agDay:hojeBR(),agView:'dia',dashFrom:_mStart,dashTo:_mEnd,meuDiaPro:null,tab:'funil',month:monthKey(Date.now())};
 
 // ---------- AUTH ----------
 document.getElementById('loginform').addEventListener('submit',async e=>{
@@ -479,7 +479,7 @@ try{
   window.addEventListener('focus', agendarResync);                                // reforço (foco na aba/janela)
 }catch(_){}
 async function loadAll(){
-  const [pros,serv,prec,leads,fin,cfg,desp,ags,cvs,rps,fixos,acs]=await Promise.all([
+  const [pros,serv,prec,leads,fin,cfg,desp,ags,cvs,rps,fixos,acs,pgs]=await Promise.all([
     sb.from('profissionais').select('*').order('ordem'),
     sb.from('servicos').select('*').order('nome'),
     sb.from('servicos_preco').select('*'),
@@ -492,6 +492,7 @@ async function loadAll(){
     sb.from('repasses').select('*'),
     sb.from('custos_fixos').select('*'),
     sb.from('acertos').select('*').order('criado_em',{ascending:false}),
+    sb.from('pagamentos').select('*').order('criado_em',{ascending:false}),
   ]);
   S.pros=pros.data||[]; S.servicos=serv.data||[];
   S.precos={}; (prec.data||[]).forEach(p=>S.precos[p.servico_id]=p);
@@ -504,6 +505,7 @@ async function loadAll(){
   S.repasses=(rps&&rps.data)||[];
   S.custosFixos=(fixos&&fixos.data)||[];
   S.acertos=(acs&&acs.data)||[];
+  S.pagamentos=(pgs&&pgs.data)||[];
   // auto-repete os fixos do mês anterior no mês ATUAL (uma vez), pra ninguém ter que apertar botão
   try{
     if((isAdmin&&(isAdmin()||isSocia())) && !window._fixosCarried){
@@ -1377,44 +1379,55 @@ function viewFinanceiro(){
     w.appendChild(sp);
   })();
   const pros=S.pros.filter(p=>p.presta_servico!==false && !p.socia && !p.admin);
-  let totDevido=0,totPago=0;
   const rows=pros.map(p=>{
     const pct=pctPro(p); let bruto=0;
     S.agendamentos.forEach(a=>{ if(a.status==='realizado'&&a.profissional_id===p.id&&(a.realizado_em||a.inicio||'').slice(0,7)===S.finMes){ bruto+=valorAt(a)||0; } });
     const recolhido=bruto*pct/100, comissao=bruto-recolhido;
     const salario=Number(p.salario_fixo)||0;
-    const dela=comissao+salario; // total a pagar pra ela = comissão + salário fixo
-    const rep=(S.repasses||[]).find(r=>r.profissional_id===p.id && r.mes===S.finMes);
-    const pago=!!(rep&&rep.pago);
-    if(pago) totPago+=dela; else totDevido+=dela;
-    return {p,pct,bruto,recolhido,comissao,salario,dela,pago};
+    const dela=comissao+salario; // total do mês = comissão + salário fixo
+    const pagos=(S.pagamentos||[]).filter(r=>r.profissional_id===p.id && r.mes===S.finMes);
+    const jaRecebido=pagos.reduce((s,r)=>s+(Number(r.valor)||0),0);
+    const falta=Math.max(0, dela-jaRecebido);
+    const quitado=(dela>0 && falta<0.01);
+    return {p,pct,bruto,recolhido,comissao,salario,dela,pagos,jaRecebido,falta,quitado};
   });
+  const totFalta=rows.reduce((s,r)=>s+r.falta,0), totRecebido=rows.reduce((s,r)=>s+r.jaRecebido,0);
   const sum=EL('div','grid');
-  sum.appendChild(tile('A pagar (pendente)',fmt(totDevido),'neg'));
-  sum.appendChild(tile('Já pago no mês',fmt(totPago),'pos'));
+  sum.appendChild(tile('Falta pagar',fmt(totFalta),'neg'));
+  sum.appendChild(tile('Já pago no mês',fmt(totRecebido),'pos'));
   w.appendChild(sum);
   if(!rows.length){ w.appendChild(Object.assign(EL('div','panel'),{textContent:'Nenhuma profissional (não-sócia) cadastrada. Só as que recebem % aparecem aqui.'})); return w; }
-  rows.forEach(({p,pct,bruto,recolhido,comissao,salario,dela,pago})=>{
+  rows.forEach(({p,pct,bruto,recolhido,comissao,salario,dela,pagos,jaRecebido,falta,quitado})=>{
     const pan=EL('div','panel');pan.style.marginTop='14px';
     const hd=EL('div');hd.style.cssText='display:flex;align-items:center;gap:11px';
     const ini=(p.nome||'?').trim(); const av=EL('div');av.style.cssText='width:38px;height:38px;border-radius:50%;flex:0 0 auto;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;background:'+(p.cor||'#A8823A');av.textContent=ini?ini[0].toUpperCase():'?';
     hd.appendChild(av);hd.appendChild(Object.assign(EL('div'),{textContent:p.nome,style:'font-weight:700;font-size:16px;flex:1'}));
+    const tag=EL('span');tag.textContent=quitado?'✓ Quitado':(jaRecebido>0?'Parcial':'Pendente');tag.style.cssText='font-size:12.5px;font-weight:700;'+(quitado?'color:var(--win)':(jaRecebido>0?'color:var(--gold)':'color:var(--warn)'));
+    hd.appendChild(tag);
     pan.appendChild(hd);
-    const grid=EL('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(132px,1fr));gap:10px;margin-top:12px';
-    const cell=(lb,vl,strong)=>{const d=EL('div');d.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px';d.appendChild(Object.assign(EL('div','muted'),{textContent:lb,style:'font-size:11.5px'}));d.appendChild(Object.assign(EL('div'),{textContent:vl,style:'font-weight:800;margin-top:3px;font-size:'+(strong?'18px':'15px')+(strong?';color:var(--gold)':'')}));return d;};
+    const grid=EL('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:12px';
+    const cell=(lb,vl,strong,col)=>{const d=EL('div');d.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px';d.appendChild(Object.assign(EL('div','muted'),{textContent:lb,style:'font-size:11.5px'}));d.appendChild(Object.assign(EL('div'),{textContent:vl,style:'font-weight:800;margin-top:3px;font-size:'+(strong?'18px':'15px')+(col?(';color:'+col):'')}));return d;};
     grid.appendChild(cell('Bruto (fez)',fmt(bruto)));
-    grid.appendChild(cell('% recolhida',pct+'%'));
-    grid.appendChild(cell('Recolhido (Studio)',fmt(recolhido)));
     grid.appendChild(cell('Comissão dela',fmt(comissao)));
     if(salario>0) grid.appendChild(cell('Salário fixo',fmt(salario)));
-    grid.appendChild(cell(salario>0?'Total a pagar':'Fica pra ela',fmt(dela),true));
+    grid.appendChild(cell('Total do mês',fmt(dela),true,'var(--gold)'));
+    grid.appendChild(cell('Já recebido',fmt(jaRecebido),false,jaRecebido>0?'var(--win)':''));
+    grid.appendChild(cell('Falta',fmt(falta),true,falta>0.01?'var(--warn)':'var(--win)'));
     pan.appendChild(grid);
-    const foot=EL('div');foot.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:13px;flex-wrap:wrap';
-    const tag=EL('span');tag.textContent=pago?'✓ Pago':'Pendente';tag.style.cssText='font-size:12.5px;font-weight:700;'+(pago?'color:var(--win)':'color:var(--warn)');
-    foot.appendChild(tag);
-    const btn=EL('button',pago?'btn ghost sm':'btn sm',pago?'Desmarcar pago':'Marcar como pago');
-    btn.onclick=async()=>{ btn.disabled=true;btn.textContent='…'; const novo=!pago; try{ await sb.from('repasses').upsert({profissional_id:p.id,mes:S.finMes,pago:novo,valor:dela,pago_em:novo?new Date().toISOString():null},{onConflict:'profissional_id,mes'}); }catch(e){ alert('Não consegui salvar agora.'); } await loadAll(); render(); };
-    foot.appendChild(btn);
+    if(pagos.length){ const pl=EL('div');pl.style.cssText='margin-top:11px;display:flex;flex-direction:column;gap:5px';
+      pl.appendChild(Object.assign(EL('div','muted'),{style:'font-size:11.5px',textContent:'Pagamentos deste mês:'}));
+      pagos.slice().sort((a,b)=>new Date(a.criado_em||0)-new Date(b.criado_em||0)).forEach(pg=>{ const r=EL('div');r.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:7px 10px';
+        r.appendChild(Object.assign(EL('span'),{textContent:(pg.criado_em?new Date(pg.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'}):'')+(pg.obs?(' · '+pg.obs):'')}));
+        const rt=EL('span');rt.style.cssText='display:flex;align-items:center;gap:8px'; rt.appendChild(Object.assign(EL('b'),{textContent:fmt(Number(pg.valor)||0)}));
+        const x=EL('button','btn ghost sm','×');x.style.padding='2px 8px';x.onclick=async()=>{ if(!await confirmar({titulo:'Apagar pagamento?',texto:'Tira esse pagamento de '+fmt(Number(pg.valor)||0)+'. Ela volta a dever esse valor.',ok:'Apagar'}))return; try{await sb.from('pagamentos').delete().eq('id',pg.id);}catch(_){alert('Não consegui.');return;} await loadAll(); render(); };
+        rt.appendChild(x); r.appendChild(rt); pl.appendChild(r); });
+      pan.appendChild(pl);
+    }
+    const foot=EL('div');foot.style.cssText='display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap';
+    if(!quitado){
+      const btn=EL('button','btn sm','+ Registrar pagamento');btn.onclick=()=>openRegistrarPagamento(p,falta);foot.appendChild(btn);
+      const bq=EL('button','btn ghost sm','Pagar tudo ('+fmt(falta)+')');bq.onclick=async()=>{ if(!await confirmar({titulo:'Pagar tudo?',texto:'Registra um pagamento de '+fmt(falta)+' pra '+(p.nome||'')+' (quita o mês).',ok:'Registrar'}))return; try{await sb.from('pagamentos').insert({profissional_id:p.id,mes:S.finMes,valor:falta,pago_por:S.me.id,obs:'quitação'});}catch(_){alert('Não consegui.');return;} await loadAll(); render(); };foot.appendChild(bq);
+    } else { foot.appendChild(Object.assign(EL('span','muted'),{style:'font-size:13px',textContent:'Tudo pago neste mês ✓'})); }
     pan.appendChild(foot);
     w.appendChild(pan);
   });
@@ -1556,6 +1569,14 @@ function viewPainel(){
     g.appendChild(tile('Comparecimento',tx.base?tx.comp+'%':'—','pos'));
     g.appendChild(tile('Faltas',tx.fa+(tx.base?' · '+tx.falta+'%':''),'neg'));
     w.appendChild(g);
+    { const pm=pagamentoDaPro(S.me.id, new Date().toISOString().slice(0,7)); const mp=EL('div','panel');mp.style.marginTop='14px';
+      mp.appendChild(EL('h3',null,'Seu pagamento este mês'));
+      mp.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'O que o Studio tem pra te pagar neste mês e o que você já recebeu.'}));
+      const gg=EL('div','grid');gg.style.marginTop='8px';
+      gg.appendChild(tile('Total do mês',fmt(pm.total)));
+      gg.appendChild(tile('Já recebi',fmt(pm.jaRecebido),'pos'));
+      gg.appendChild(tile('Falta receber',fmt(pm.falta), pm.falta>0.01?'neg':'pos'));
+      mp.appendChild(gg); w.appendChild(mp); }
     w.appendChild(historicoCard(S.me.id,{clean:true}));
   }
   return w;
@@ -1731,6 +1752,24 @@ function addFixo(mesRef){ const mesLbl=new Date(mesRef+'-01T12:00:00').toLocaleD
 }
 async function repetirFixos(fromMes,toMes){ const src=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===fromMes); if(!src.length)return; await sb.from('custos_fixos').insert(src.map(f=>({descricao:f.descricao,valor:f.valor,mes:toMes+'-01',pago:false}))); await loadAll(); render(); }
 // ===== ACERTO ENTRE AS SÓCIAS (só gastos variáveis; saldo acumulado; registra pagamento) =====
+// registra um pagamento (parcial/semanal) pra uma profissional no mês atual (S.finMes)
+function openRegistrarPagamento(p,falta){
+  const m=EL('div','modal');m.appendChild(EL('h3',null,'Pagar '+(p.nome||'')));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Lança quanto você pagou agora (ex: o pagamento da semana). Falta: '+fmt(falta||0)}));
+  const vi=inp('number', Math.round((falta||0)*100)/100); m.appendChild(field('Valor pago (R$)',vi));
+  const oi=inp('text',''); oi.placeholder='ex: semana 1, pix…'; m.appendChild(field('Observação (opcional)',oi));
+  const s=EL('button','btn','Registrar pagamento');s.style.width='100%';
+  s.onclick=async()=>{ const v=Number(vi.value)||0; if(v<=0){alert('Põe um valor.');return;} s.disabled=true;s.textContent='…'; try{ await sb.from('pagamentos').insert({profissional_id:p.id,mes:S.finMes,valor:v,pago_por:S.me.id,obs:oi.value.trim()||null}); }catch(_){ alert('Não consegui salvar.'); s.disabled=false;s.textContent='Registrar pagamento'; return; } document.querySelectorAll('.ov').forEach(o=>o.remove()); await loadAll(); render(); };
+  m.appendChild(s); overlay(m);
+}
+// quanto uma profissional já recebeu / total / falta num mês (pra dash dela)
+function pagamentoDaPro(proId,mes){
+  const p=proById(proId); const pct=pctPro(p); let bruto=0;
+  (S.agendamentos||[]).forEach(a=>{ if(a.status==='realizado'&&a.profissional_id===proId&&(a.realizado_em||a.inicio||'').slice(0,7)===mes){ bruto+=valorAt(a)||0; } });
+  const comissao=bruto-(bruto*pct/100); const salario=Number(p.salario_fixo)||0; const total=comissao+salario;
+  const jaRecebido=(S.pagamentos||[]).filter(r=>r.profissional_id===proId && r.mes===mes).reduce((s,r)=>s+(Number(r.valor)||0),0);
+  return {total,jaRecebido,falta:Math.max(0,total-jaRecebido)};
+}
 // acerto POR MÊS (não acumula de um mês pro outro). Calcula com os gastos daquele mês e os acertos registrados nele.
 function acertoCalc(mes){
   const soc=S.pros.filter(p=>p.socia); if(soc.length!==2) return null;
