@@ -1348,8 +1348,8 @@ function caixaDoMes(mesK){
   const fixos=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mesK).reduce((s,f)=>s+(Number(f.valor)||0),0);
   const gastos=(S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mesK).reduce((s,d)=>s+(Number(d.valor)||0),0);
   const salarios=(S.pros||[]).filter(p=>!p.socia&&!p.admin).reduce((s,p)=>s+(Number(p.salario_fixo)||0),0);
-  // LUCRO LIMPO: não desconta nada. Custos (material/fixos/salários) saem das sócias, acertados à parte.
-  const custos=material+fixos+salarios; const lucro=entradas;
+  // LUCRO LIMPO: não desconta nada. Custos (material estúdio + fixos + variáveis + salários) saem das sócias, acertados à parte.
+  const custos=material+fixos+gastos+salarios; const lucro=entradas;
   return {entradas,material,fixos,salarios,gastos,custos,saidas:custos,lucro};
 }
 function viewFinanceiro(){
@@ -1435,14 +1435,6 @@ function viewFinanceiro(){
   // ===== gestão do Studio: fixos, gastos variáveis e acerto entre as sócias =====
   w.appendChild(Object.assign(EL('div','eyebrow'),{style:'display:block;margin:22px 0 2px',textContent:'Contas do Studio'}));
   w.appendChild(custosFixosPanel());
-  // metade dos fixos por sócia
-  (function(){ const soc=S.pros.filter(x=>x.socia); if(soc.length!==2)return;
-    const mref=(S.finMes||hojeBR().slice(0,7)); const totFix=(S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mref).reduce((s,f)=>s+(Number(f.valor)||0),0);
-    const pan=EL('div','panel'); pan.appendChild(EL('h3',null,'Fixos — metade de cada sócia'));
-    pan.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Os fixos são divididos igual (50/50). Cada sócia arca com metade.'}));
-    soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome)); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(totFix/2)})); pan.appendChild(row); });
-    w.appendChild(pan);
-  })();
   w.appendChild(despesasPanel());
   w.appendChild(acertoPanel());
   w.appendChild(Object.assign(EL('div'),{style:'height:40px'}));
@@ -1503,7 +1495,6 @@ function viewPainel(){
       g.appendChild(tile('Faturamento do Studio',fmt(fatT)));
       g.appendChild(tile('Clientes atendidas',String(clientesDistintas(vendasMes()))));
       g.appendChild(tile('Realizados',String(vendasMes().length)));
-      g.appendChild(tile('Caixa do Studio',fmt(cx.saldo),cx.saldo>=0?'pos':'neg'));
       const txG=taxas(null);
       g.appendChild(tile('Agendados',String(txG.ag)));
       g.appendChild(tile('Comparecimento',txG.base?txG.comp+'%':'—','pos'));
@@ -1519,7 +1510,6 @@ function viewPainel(){
       g.appendChild(tile('Clientes atendidas',String(cliS)));
       g.appendChild(tile('Realizados',String(nS)));
       g.appendChild(tile('Ticket médio',fmt(nS?fatS/nS:0)));
-      g.appendChild(tile('Caixa do Studio',fmt(cxS.saldo),cxS.saldo>=0?'pos':'neg'));
       const txS=taxas(null);
       g.appendChild(tile('Agendados',String(txS.ag)));
       g.appendChild(tile('Comparecimento',txS.base?txS.comp+'%':'—','pos'));
@@ -1646,27 +1636,23 @@ function caixa(){
   // salários das profissionais (não-sócias) saem do que elas geram pro Studio → abatem o lucro. × nº de meses do período.
   const salarios=(S.pros||[]).filter(p=>!p.socia&&!p.admin).reduce((s,p)=>s+(Number(p.salario_fixo)||0),0)*Math.max(1,meses.size);
   // IMPORTANTE: os gastos variáveis (pagos do bolso) NÃO entram no lucro — eles saem do bolso de cada sócia e são acertados à parte (metade/metade). Só os fixos (saem do Studio) abatem.
-  // LUCRO LIMPO: não desconta nada. Material, fixos e salários saem DAS SÓCIAS e são acertados à parte.
-  const custos=material+fixos+salarios; const lucro=entradas;
+  // LUCRO LIMPO: não desconta nada. Os custos (material do estúdio + fixos + variáveis + salários) saem DAS SÓCIAS e são acertados à parte.
+  const custos=material+fixos+gastos+salarios; const lucro=entradas;
   return {entradas,material,fixos,gastos,salarios,custos,saidas:custos,lucro,saldo:lucro};
 }
 function caixaPanel(){
   const cx=caixa(); const p=EL('div','panel caixa'); p.appendChild(EL('h3',null,'Resumo do Studio'));
-  // BANNER: lucro LIMPO (o que entrou das profissionais, vai todo pras sócias)
-  const ban=EL('div');ban.style.cssText='margin-top:6px;padding:16px 18px;border-radius:14px;text-align:center;background:color-mix(in srgb,var(--win) 15%,var(--surface));border:1px solid color-mix(in srgb,var(--win) 40%,transparent)';
-  ban.appendChild(Object.assign(EL('div'),{textContent:'LUCRO DO STUDIO (limpo)',style:'font-size:13.5px;font-weight:800;letter-spacing:.3px;color:var(--win)'}));
-  ban.appendChild(Object.assign(EL('div','serif'),{textContent:fmt(cx.lucro),style:'font-size:32px;font-weight:800;margin:4px 0 2px;color:var(--win)'}));
-  ban.appendChild(Object.assign(EL('div','muted'),{textContent:'O que o Studio recolheu das profissionais',style:'font-size:12.5px'}));
-  ban.appendChild(Object.assign(EL('div'),{textContent:'Pra cada sócia: '+fmt(cx.lucro/2),style:'font-size:13.5px;font-weight:700;margin-top:6px'}));
-  p.appendChild(ban);
-  // custos do mês (NÃO saem do lucro — saem das sócias, acertados à parte)
-  const g=EL('div','grid');g.style.marginTop='12px';
-  g.appendChild(tile('Lucro (entrou)',fmt(cx.entradas),'pos'));
-  g.appendChild(tile('Material',fmt(cx.material)));
-  g.appendChild(tile('Fixos',fmt(cx.fixos)));
-  if(cx.salarios>0) g.appendChild(tile('Salários',fmt(cx.salarios)));
-  p.appendChild(g);
-  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:8px;font-size:11.5px',textContent:'O lucro vai LIMPO pras sócias (metade de cada). Os custos — material, fixos e salários — NÃO saem do lucro: saem das sócias e são acertados à parte (quem pagou → a outra deve metade), lá no Financeiro.'}));
+  const card=(cor,titulo,valor,sub)=>{ const b=EL('div');b.style.cssText='margin-top:10px;padding:15px 18px;border-radius:14px;text-align:center;background:color-mix(in srgb,'+cor+' 13%,var(--surface));border:1px solid color-mix(in srgb,'+cor+' 38%,transparent)';
+    b.appendChild(Object.assign(EL('div'),{textContent:titulo,style:'font-size:12.5px;font-weight:800;letter-spacing:.3px;color:'+cor}));
+    b.appendChild(Object.assign(EL('div','serif'),{textContent:fmt(valor),style:'font-size:30px;font-weight:800;margin:3px 0 2px;color:'+cor}));
+    b.appendChild(Object.assign(EL('div'),{textContent:'metade de cada sócia: '+fmt(valor/2),style:'font-size:13px;font-weight:700'}));
+    if(sub) b.appendChild(Object.assign(EL('div','muted'),{textContent:sub,style:'font-size:11.5px;margin-top:4px'}));
+    return b; };
+  // 1) LUCRO (limpo) · 2) CUSTO do Studio (total do mês)
+  const detalhe=['fixos '+fmt(cx.fixos),'variáveis '+fmt(cx.gastos),cx.salarios>0?'salários '+fmt(cx.salarios):'',cx.material>0?'material '+fmt(cx.material):''].filter(Boolean).join(' · ');
+  p.appendChild(card('var(--win)','💚 LUCRO DO STUDIO (limpo)',cx.lucro,'o que o Studio recolheu das profissionais'));
+  p.appendChild(card('var(--gold)','🧾 CUSTO DO STUDIO (este mês)',cx.custos,detalhe));
+  p.appendChild(Object.assign(EL('div','muted'),{style:'margin-top:9px;font-size:11.5px',textContent:'O lucro vai LIMPO pras sócias (metade de cada). Os custos são separados — e quando UMA sócia paga algo sozinha, entra no acerto (quem deve quem), lá no Financeiro.'}));
   return p;
 }
 function despesasPanel(){
