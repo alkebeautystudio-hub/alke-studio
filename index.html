@@ -3476,6 +3476,7 @@ function openEditarProfissional(p){
   const pctInp=inp('number',p.percentual!=null?p.percentual:30);
   const salInp=inp('number',p.salario_fixo!=null?p.salario_fixo:0);
   const matChk=document.createElement('input');matChk.type='checkbox';matChk.checked=!!p.material_studio;matChk.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
+  const noiteChk=document.createElement('input');noiteChk.type='checkbox';noiteChk.checked=!!p.noite_socias;noiteChk.style.cssText='width:18px;height:18px;accent-color:var(--gold)';
   const permState=Object.assign({meudia:true,agenda:true,clientes:true,funil:true,aniversarios:true,painel:true,agenda_todas:true,servicos:false,conversas:false,excluir_cliente:false}, p.permissoes||{});
   const buildExtra=()=>{ extra.innerHTML='';
     if(papel.value==='atendente'){ extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:4px',textContent:'A atendente acessa só: Agenda, Conversas (WhatsApp) e Clientes. Sem dashboard, financeiro nem equipe.'})); return; }
@@ -3484,6 +3485,7 @@ function openEditarProfissional(p){
     extra.appendChild(field('Salário fixo mensal (R$) — opcional',salInp));
     extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin:-4px 0 6px',textContent:'Se tiver salário, ela recebe o fixo + a comissão (o que sobra da %). Deixe 0 se não tem fixo.'}));
     const matLab=EL('label');matLab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:8px 0;margin-top:2px';matLab.appendChild(matChk);matLab.appendChild(document.createTextNode('O Studio paga o material dela'));extra.appendChild(matLab);
+    const noiteLab=EL('label');noiteLab.style.cssText='display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;padding:8px 0';noiteLab.appendChild(noiteChk);noiteLab.appendChild(document.createTextNode('Aviso da noite (pendentes) vai pras sócias, não pra ela'));extra.appendChild(noiteLab);
     extra.appendChild(Object.assign(EL('div','muted'),{style:'font-size:11.5px;margin:-4px 0 6px',textContent:'Marcado = o custo do material entra como custo do Studio. Desmarcado (padrão) = ela paga o próprio material (sai do que ela recebe).'}));
     const pw=EL('div');pw.style.cssText='margin-top:4px';pw.appendChild(Object.assign(EL('div','muted'),{style:'font-size:12px;margin-bottom:3px',textContent:'Pode acessar (desmarque pra liberar só o que quiser — ex: só Agenda + Início):'}));
     [['meudia','Início (o dia dela)'],['agenda','Agenda'],['clientes','Clientes'],['funil','Funil de vendas'],['conversas','Conversas (WhatsApp)'],['servicos','Serviços (ver catálogo, sem preço)'],['aniversarios','Aniversários'],['painel','Dashboard']].forEach(([k,l])=>{
@@ -3534,7 +3536,7 @@ function openEditarProfissional(p){
   save.onclick=async()=>{ save.textContent='Salvando…';
     const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',atendente:papel.value==='atendente',telefone:telInp.value.trim()||null,nascimento:nascISO,email:emInp.value.trim()||null};
     if(papel.value==='atendente') upd.presta_servico=false;
-    if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.salario_fixo=Number(salInp.value)||0; upd.material_studio=matChk.checked; upd.permissoes=permState; }
+    if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.salario_fixo=Number(salInp.value)||0; upd.material_studio=matChk.checked; upd.noite_socias=noiteChk.checked; upd.permissoes=permState; }
     try{ await sb.from('profissionais').update(upd).eq('id',p.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
     ov.remove(); await loadAll(); render();
   };
