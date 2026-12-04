@@ -1327,14 +1327,14 @@ function resumo(proId){
 }
 // taxas de comparecimento/falta no período (do filtro de datas de cima)
 function taxas(proId){
-  let ag=0,re=0,fa=0;
+  let ag=0,re=0,fa=0,mk=0;
   S.agendamentos.forEach(a=>{ if(proId && a.profissional_id!==proId) return;
     if(a.status==='realizado' && inRange(a.realizado_em||a.inicio)){re++;ag++;}
     else if(a.status==='faltou' && inRange(a.inicio)){fa++;ag++;}
-    else if(a.status==='marcado' && inRange(a.inicio)){ag++;}
+    else if(a.status==='marcado' && inRange(a.inicio)){ag++;mk++;}
   });
   const base=re+fa;
-  return {ag,re,fa,comp:base?Math.round(re/base*100):0,falta:base?Math.round(fa/base*100):0,base};
+  return {ag,re,fa,mk,comp:base?Math.round(re/base*100):0,falta:base?Math.round(fa/base*100):0,base};
 }
 // FINANCEIRO — resumo por mês do que cada profissional (não-sócia) tem a receber + marcar pago
 // resumo financeiro de UM mês (pra usar no Financeiro, que navega por S.finMes)
@@ -1503,7 +1503,7 @@ function viewPainel(){
         extraPanel=g2;
       }
       const tx=taxas(S.dashPro);
-      g.appendChild(tile('Agendados',String(tx.ag)));
+      g.appendChild(tile('Agendados',String(tx.mk)));
       w.appendChild(g);
       if(extraPanel) w.appendChild(extraPanel);
       w.appendChild(historicoPanel(S.dashPro,{bruto:true,pct:naoSocia?pct:0}));
@@ -1518,7 +1518,7 @@ function viewPainel(){
       g.appendChild(tile('Clientes atendidas',String(clientesDistintas(vendasMes()))));
       g.appendChild(tile('Realizados',String(vendasMes().length)));
       const txG=taxas(null);
-      g.appendChild(tile('Agendados',String(txG.ag)));
+      g.appendChild(tile('Agendados',String(txG.mk)));
       w.appendChild(g);
     } else {
       // SÓCIA: o faturamento "dividido" = só o das PROFISSIONAIS (não-sócias). Mas ela VÊ caixa, despesas e cada profissional. Só não vê o individual da outra sócia.
@@ -1531,7 +1531,7 @@ function viewPainel(){
       g.appendChild(tile('Realizados',String(nS)));
       g.appendChild(tile('Ticket médio',fmt(nS?fatS/nS:0)));
       const txS=taxas(null);
-      g.appendChild(tile('Agendados',String(txS.ag)));
+      g.appendChild(tile('Agendados',String(txS.mk)));
       w.appendChild(g);
     }
     const pan=EL('div','panel'); pan.appendChild(EL('h3',null,'Por profissional'));
@@ -1574,7 +1574,7 @@ function viewPainel(){
     g.appendChild(tile(elaPagaMat?'Material (você paga)':'Material (Studio paga)',fmt(r.custo),'neg'));
     g.appendChild(tile('Fica pra você',fmt(net+sal-matDela),'pos'));
     const tx=taxas(S.me.id);
-    g.appendChild(tile('Agendados',String(tx.ag)));
+    g.appendChild(tile('Agendados',String(tx.mk)));
     g.appendChild(tile('Comparecimento',tx.base?tx.comp+'%':'—','pos'));
     g.appendChild(tile('Faltas',tx.fa+(tx.base?' · '+tx.falta+'%':''),'neg'));
     w.appendChild(g);
