@@ -1048,6 +1048,14 @@ async function desmarcarServico(agId,leadId){
 // marca UM serviço (agendamento) como realizado/faltou, de dentro do card
 async function marcarServico(agId,status,leadId,reopenLead){
   if(reopenLead===undefined) reopenLead=true;
+  if(status==='realizado'){
+    const ag=(S.agendamentos||[]).find(x=>x.id===agId);
+    if(ag && !ag.servico_id){
+      const def=await confirmar({titulo:'Falta definir o serviço',texto:'Esse atendimento está "a definir". Pra contar o valor no faturamento e no pagamento dela, defina o serviço que a cliente fez. Sem serviço, o valor fica zerado.',ok:'Definir serviço',cancelar:'Agora não',danger:false});
+      if(def) openDefinirServico(ag,leadId);
+      return; // não realiza sem serviço definido (evita contar R$0 sem querer)
+    }
+  }
   await sb.from('agendamentos').update({status,realizado_em:status==='realizado'?new Date().toISOString():null}).eq('id',agId);
   await loadAll();
   if(leadId){ await recomputeEtapa(leadId); await loadAll(); }
