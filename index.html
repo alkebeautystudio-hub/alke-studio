@@ -1202,7 +1202,7 @@ function openLead(id,initTab){
     const vc=EL('button','btn ghost sm','Cadastro completo');vc.onclick=()=>{ov.remove();openCliente(clienteDoLead(id))};footr.appendChild(vc);
     d.appendChild(footr); return d; };
   const atividadesView=()=>{ const d=EL('div'); const items=[];
-    servicosDoLead(id).forEach(a=>{const sv=servById(a.servico_id),pro=proById(a.profissional_id);const dt=a.realizado_em||a.inicio;const st=a.status==='realizado'?'Realizou':(a.status==='faltou'?'Faltou':'Agendado');items.push({dt,tt:st+' · '+(sv.nome||(a.servico_id?'serviço':'A definir')),td:[pro.nome,dt?brDate(dt,{day:'2-digit',month:'2-digit'})+' '+hhmm(new Date(dt)):''].filter(Boolean).join(' · ')});});
+    servicosDoLead(id).forEach(a=>{const sv=servById(a.servico_id),pro=proById(a.profissional_id);const dt=a.inicio||a.realizado_em;const st=a.status==='realizado'?'Realizou':(a.status==='faltou'?'Faltou':'Agendado');items.push({dt,tt:st+' · '+(sv.nome||(a.servico_id?'serviço':'A definir')),td:[pro.nome,dt?brDate(dt,{day:'2-digit',month:'2-digit'})+' '+hhmm(new Date(dt)):''].filter(Boolean).join(' · ')});});
     if(l.retorno)items.push({dt:l.retorno,tt:'Retorno marcado',td:brDate(l.retorno,{day:'2-digit',month:'2-digit',year:'numeric'})});
     const conv=(S.conversas||[]).find(c=>c.telefone&&canonTel(c.telefone)===canonTel(l.telefone)); if(conv&&conv.ultima_em)items.push({dt:conv.ultima_em,tt:'Última mensagem',td:prettyMsg(conv.ultima_msg).slice(0,40)});
     if(l.criado_em)items.push({dt:l.criado_em,tt:'Entrou no funil'+(l.origem?' · '+l.origem:''),td:new Date(l.criado_em).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'})});
@@ -1337,7 +1337,7 @@ function openServ(id){
 const inRange=d=>{const x=(d||'').slice(0,10);return x>=S.dashFrom && x<=S.dashTo};
 function mesesNoRange(){const set=new Set();let [y,m]=S.dashFrom.slice(0,7).split('-').map(Number);const end=S.dashTo.slice(0,7);while(true){const k=y+'-'+String(m).padStart(2,'0');set.add(k);if(k>=end)break;m++;if(m>12){m=1;y++}if(set.size>60)break}return set}
 function vendasMes(proId){
-  return S.agendamentos.filter(a=>a.status==='realizado' && valorAt(a)!=null && inRange(a.realizado_em||a.inicio) && (!proId||a.profissional_id===proId));
+  return S.agendamentos.filter(a=>a.status==='realizado' && valorAt(a)!=null && inRange(a.inicio||a.realizado_em) && (!proId||a.profissional_id===proId));
 }
 const clientesDistintas=v=>new Set(v.map(a=>a.lead_id||a.cliente_id||a.cliente_telefone||a.id)).size;
 function resumo(proId){
@@ -1350,7 +1350,7 @@ function resumo(proId){
 function taxas(proId){
   let ag=0,re=0,fa=0,mk=0;
   S.agendamentos.forEach(a=>{ if(proId && a.profissional_id!==proId) return;
-    if(a.status==='realizado' && inRange(a.realizado_em||a.inicio)){re++;ag++;}
+    if(a.status==='realizado' && inRange(a.inicio||a.realizado_em)){re++;ag++;}
     else if(a.status==='faltou' && inRange(a.inicio)){fa++;ag++;}
     else if(a.status==='marcado' && inRange(a.inicio)){ag++;mk++;}
   });
@@ -1361,7 +1361,7 @@ function taxas(proId){
 // resumo financeiro de UM mês (pra usar no Financeiro, que navega por S.finMes)
 function caixaDoMes(mesK){
   let entradas=0,material=0;
-  (S.agendamentos||[]).forEach(a=>{ if(a.status!=='realizado')return; if(((a.realizado_em||a.inicio||'').slice(0,7))!==mesK)return;
+  (S.agendamentos||[]).forEach(a=>{ if(a.status!=='realizado')return; if(((a.inicio||a.realizado_em||'').slice(0,7))!==mesK)return;
     const p=proById(a.profissional_id); if(p.socia)return;
     entradas+=(valorAt(a)||0)*(pctPro(p)/100);
     if(p.material_studio) material+=custoAt(a)||0;
@@ -1419,7 +1419,7 @@ function viewFinanceiro(){
   const pros=S.pros.filter(p=>p.presta_servico!==false && !p.socia && !p.admin);
   const rows=pros.map(p=>{
     const pct=pctPro(p); let bruto=0;
-    S.agendamentos.forEach(a=>{ if(a.status==='realizado'&&a.profissional_id===p.id&&(a.realizado_em||a.inicio||'').slice(0,7)===S.finMes){ bruto+=valorAt(a)||0; } });
+    S.agendamentos.forEach(a=>{ if(a.status==='realizado'&&a.profissional_id===p.id&&(a.inicio||a.realizado_em||'').slice(0,7)===S.finMes){ bruto+=valorAt(a)||0; } });
     const recolhido=bruto*pct/100, comissao=bruto-recolhido;
     const salario=Number(p.salario_fixo)||0;
     const dela=comissao+salario; // total do mês = comissão + salário fixo
@@ -1807,7 +1807,7 @@ function openRegistrarPagamento(p,falta){
 // quanto uma profissional já recebeu / total / falta num mês (pra dash dela)
 function pagamentoDaPro(proId,mes){
   const p=proById(proId); const pct=pctPro(p); let bruto=0;
-  (S.agendamentos||[]).forEach(a=>{ if(a.status==='realizado'&&a.profissional_id===proId&&(a.realizado_em||a.inicio||'').slice(0,7)===mes){ bruto+=valorAt(a)||0; } });
+  (S.agendamentos||[]).forEach(a=>{ if(a.status==='realizado'&&a.profissional_id===proId&&(a.inicio||a.realizado_em||'').slice(0,7)===mes){ bruto+=valorAt(a)||0; } });
   const comissao=bruto-(bruto*pct/100); const salario=Number(p.salario_fixo)||0; const total=comissao+salario;
   const jaRecebido=(S.pagamentos||[]).filter(r=>r.profissional_id===proId && r.mes===mes).reduce((s,r)=>s+(Number(r.valor)||0),0);
   return {total,jaRecebido,falta:Math.max(0,total-jaRecebido)};
@@ -2435,9 +2435,9 @@ function viewMeuDia(){
   const leadsNovos=S.leads.filter(l=>(l.criado_em||'').slice(0,7)===mesK).length;
   const verGrana=isAdmin()||(S.me&&S.me.socia);
   let card4;
-  if(verGrana){ let fat=0; try{ S.agendamentos.forEach(a=>{ if(a.status==='realizado' && (a.realizado_em||a.inicio||'').slice(0,7)===mesK){ const v=(typeof valorAt==='function')?valorAt(a):a.valor; fat+=Number(v)||0; } }); }catch(_){}
+  if(verGrana){ let fat=0; try{ S.agendamentos.forEach(a=>{ if(a.status==='realizado' && (a.inicio||a.realizado_em||'').slice(0,7)===mesK){ const v=(typeof valorAt==='function')?valorAt(a):a.valor; fat+=Number(v)||0; } }); }catch(_){}
     card4=['Faturado no mês',fmt(fat),mesNome+' realizado',true]; }
-  else { const real=base.filter(a=>a.status==='realizado' && (a.realizado_em||a.inicio||'').slice(0,7)===mesK).length; card4=['Realizados no mês',String(real),'seus atendimentos',false]; }
+  else { const real=base.filter(a=>a.status==='realizado' && (a.inicio||a.realizado_em||'').slice(0,7)===mesK).length; card4=['Realizados no mês',String(real),'seus atendimentos',false]; }
   const grid=EL('div','statgrid');
   [['Atendimentos hoje',String(todays.length),todays.length?'confira abaixo':'nenhum ainda',false],
    ['Agendadas',String(agendadas),'aguardando',false],
@@ -3306,7 +3306,7 @@ function viewClientes(){
     if(!arr.length){ list.appendChild(Object.assign(EL('div'),{textContent:'Nenhuma cliente ainda.',style:'padding:20px;color:var(--muted);font-size:13.5px;text-align:center'})); return; }
     arr.forEach(c=>{ const ids=c.leads.map(l=>l.id);
       const rz=S.agendamentos.filter(a=>ids.includes(a.lead_id)&&a.status==='realizado');
-      const ult=rz.map(a=>a.realizado_em||a.inicio).filter(Boolean).sort().pop();
+      const ult=rz.map(a=>a.inicio||a.realizado_em).filter(Boolean).sort().pop();
       const bd=bdayInfo(c.nascimento);
       const row=EL('div','krow');
       // avatar = foto do WhatsApp (se já cacheada nas Conversas), senão iniciais
@@ -3369,14 +3369,14 @@ function openCliente(c){
     const g=EL('div','grid');
     g.appendChild(tile('Atendimentos',String(realizados.length)));
     g.appendChild(tile('Total ja gasto',fmt(fat)));
-    const lastV=realizados.map(a=>a.realizado_em||a.inicio).filter(Boolean).sort().slice(-1)[0];
+    const lastV=realizados.map(a=>a.inicio||a.realizado_em).filter(Boolean).sort().slice(-1)[0];
     g.appendChild(tile('Ultimo atendimento', lastV?new Date(lastV).toLocaleDateString('pt-BR'):'—', 'sm'));
     wrap.appendChild(g);
     const hp=EL('div','panel');hp.style.marginTop='14px';hp.appendChild(EL('div','eyebrow','Historico de atendimentos'));
     if(!realizados.length) hp.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:6px',textContent:'Ainda nao fez nenhum atendimento.'}));
-    else [...realizados].sort((a,b)=>new Date(b.realizado_em||b.inicio||0)-new Date(a.realizado_em||a.inicio||0)).forEach(a=>{
+    else [...realizados].sort((a,b)=>new Date(b.inicio||b.realizado_em||0)-new Date(a.inicio||a.realizado_em||0)).forEach(a=>{
       const sv=servById(a.servico_id),pro=proById(a.profissional_id);const row=EL('div','rowline');
-      const quando=a.realizado_em||a.inicio;
+      const quando=a.inicio||a.realizado_em;
       row.appendChild(EL('span',null,(quando?new Date(quando).toLocaleDateString('pt-BR'):'—')+' · '+(sv.nome||'servico')+(pro.nome?' · '+pro.nome:'')));
       const vf=valorMostra(a);if(vf!=null&&canMoney(a.profissional_id))row.appendChild(Object.assign(EL('span','muted'),{textContent:fmt(vf)}));hp.appendChild(row);
     });
