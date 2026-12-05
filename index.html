@@ -1614,12 +1614,12 @@ function viewPainel(){
 // histórico de atendimentos agrupado por dia (usa o filtro de datas de cima)
 function historicoPanel(proId,opts){
   opts=opts||{};
-  const list=vendasMes(proId).slice().sort((a,b)=>new Date(b.realizado_em||b.inicio||0)-new Date(a.realizado_em||a.inicio||0));
+  const list=vendasMes(proId).slice().sort((a,b)=>new Date(b.inicio||b.realizado_em||0)-new Date(a.inicio||a.realizado_em||0));
   const p=EL('div','panel'); const h=EL('div','listhead'); h.appendChild(EL('h3',null,'Histórico de atendimentos'));
   h.appendChild(Object.assign(EL('span','muted'),{textContent:list.length+' no período',style:'font-size:13px'})); p.appendChild(h);
   p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Filtre por data lá em cima pra ver por dia, semana ou período.'}));
   if(!list.length){p.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:8px',textContent:'Nenhum atendimento no período selecionado.'}));return p;}
-  const byDay={}; list.forEach(a=>{const d=(a.realizado_em||a.inicio||'').slice(0,10);(byDay[d]=byDay[d]||[]).push(a);});
+  const byDay={}; list.forEach(a=>{const d=(a.inicio||a.realizado_em||'').slice(0,10);(byDay[d]=byDay[d]||[]).push(a);});
   Object.keys(byDay).sort((a,b)=>b.localeCompare(a)).forEach(day=>{
     const items=byDay[day];
     const totalView=items.reduce((s,a)=>s+((opts.clean?valorMostra(a):valorAt(a))||0),0);
