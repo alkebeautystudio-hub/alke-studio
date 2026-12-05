@@ -1092,6 +1092,16 @@ function openObsAgendamento(a, leadId){
 
 // ---------- CARD DO FUNIL (enxuto) + FICHA DE EDIÇÃO ----------
 function clienteDoLead(id){const l=S.leads.find(x=>x.id===id)||{};return {nome:l.nome,telefone:l.telefone,nascimento:l.nascimento,email:l.email,instagram:l.instagram,origem:l.origem,leads:[l]};}
+// define/troca o serviço de um agendamento SEM mandar mensagem nem remarcar (ex: "a definir" que a cliente escolhe na hora)
+function openDefinirServico(a,leadId){
+  const m=EL('div','modal');m.appendChild(EL('h3',null,a.servico_id?'Trocar serviço':'Definir serviço'));
+  m.appendChild(Object.assign(EL('p','muted'),{style:'margin-top:-4px;font-size:12.5px',textContent:'Escolhe o serviço que a cliente fez. NÃO manda mensagem nem remarca o horário — só atualiza aqui. Depois é só marcar Realizou.'}));
+  const opts=(S.servicos||[]).slice().sort((x,y)=>(x.nome||'').localeCompare(y.nome||'')).map(s=>[s.id,s.nome]);
+  const sl=sel(opts, a.servico_id||'', '— escolher serviço —'); m.appendChild(field('Serviço',sl));
+  const s=EL('button','btn','Salvar serviço');s.style.width='100%';
+  s.onclick=async()=>{ const sid=sl.value||null; if(!sid){alert('Escolhe o serviço.');return;} s.disabled=true;s.textContent='…'; const {error}=await sb.from('agendamentos').update({servico_id:sid}).eq('id',a.id); if(error){alert('Não consegui salvar: '+error.message);s.disabled=false;s.textContent='Salvar serviço';return;} document.querySelectorAll('.ov').forEach(o=>o.remove()); if(leadId)await recomputeEtapa(leadId); await loadAll(); render(); if(leadId)openLead(leadId); };
+  m.appendChild(s); overlay(m);
+}
 function servicosBloco(id,closer){
   const sp=EL('div','panel'); sp.style.marginTop='8px';
   const l=S.leads.find(x=>x.id===id)||{};
@@ -1117,12 +1127,14 @@ function servicosBloco(id,closer){
       const no=EL('button','qb no','✕ Faltou');no.onclick=()=>marcarServico(a.id,'faltou',id);
       const dm=EL('button','qb','⊘ Desmarcar');dm.onclick=()=>desmarcarServico(a.id,id);
       const ed=EL('button','qb','📅 Remarcar');ed.onclick=()=>{closer();openAgendamento(a,{})};
-      btns.appendChild(ok);btns.appendChild(no);btns.appendChild(dm);btns.appendChild(ed);
+      const ds=EL('button','qb'+(a.servico_id?'':' go'),(a.servico_id?'✏️ Trocar serviço':'✏️ Definir serviço'));ds.onclick=()=>openDefinirServico(a,id);
+      btns.appendChild(ok);btns.appendChild(no);btns.appendChild(ds);btns.appendChild(dm);btns.appendChild(ed);
       const _adjL=[(a.acrescimo>0?'+'+fmt(a.acrescimo):''),(a.desconto>0?'−'+fmt(a.desconto):'')].filter(Boolean).join(' '); const dc=EL('button','qb','💲 '+(_adjL||'Ajustar valor'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
     } else {
       const undo=EL('button','qb','↩ Desfazer');undo.onclick=()=>marcarServico(a.id,'marcado',id);
       const ed=EL('button','qb','Editar');ed.onclick=()=>{closer();openAgendamento(a,{})};
-      btns.appendChild(undo);btns.appendChild(ed);
+      const ds=EL('button','qb'+(a.servico_id?'':' go'),(a.servico_id?'✏️ Trocar serviço':'✏️ Definir serviço'));ds.onclick=()=>openDefinirServico(a,id);
+      btns.appendChild(undo);btns.appendChild(ds);btns.appendChild(ed);
       const _adjL=[(a.acrescimo>0?'+'+fmt(a.acrescimo):''),(a.desconto>0?'−'+fmt(a.desconto):'')].filter(Boolean).join(' '); const dc=EL('button','qb','💲 '+(_adjL||'Ajustar valor'));dc.onclick=()=>openDesconto(a,id);btns.appendChild(dc);const ob=EL('button','qb','📝 '+(a.obs?'Obs ✓':'Obs'));ob.onclick=()=>openObsAgendamento(a,id);btns.appendChild(ob);
     }
     row.appendChild(btns); sp.appendChild(row);
