@@ -63,6 +63,11 @@ h2.title{font-family:var(--brand);font-weight:600;font-size:29px;line-height:1.0
 .cattab:hover{color:var(--gold)}
 .cattab.on{color:var(--ink)}
 .catink{position:absolute;bottom:-1px;left:0;width:0;height:2.5px;border-radius:3px;background:linear-gradient(90deg,var(--gold2),var(--gold));box-shadow:0 2px 8px rgba(168,130,58,.4);transition:left .34s cubic-bezier(.45,.05,.2,1),width .34s cubic-bezier(.45,.05,.2,1);pointer-events:none}
+.catwrap{position:relative}
+.catwrap::after{content:"";position:absolute;top:0;right:0;height:48px;width:42px;background:linear-gradient(90deg,transparent,var(--bg) 78%);pointer-events:none;opacity:0;transition:opacity .3s}
+.catwrap.more::after{opacity:.95}
+.scrollhint{font-family:var(--brand);font-style:italic;font-size:12px;color:var(--muted);text-align:right;margin:0 2px;opacity:0;max-height:0;overflow:hidden;transition:opacity .3s}
+.scrollhint.show{opacity:1;max-height:20px;margin-top:5px}
 
 .menu{display:flex;flex-direction:column;animation:fade .32s ease both}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -119,9 +124,9 @@ h2.title{font-family:var(--brand);font-weight:600;font-size:29px;line-height:1.0
 
 .field{margin-bottom:22px}
 label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;display:block;margin-bottom:9px}
-input{width:100%;padding:10px 2px;border:none;border-bottom:1.5px solid var(--line2);background:transparent;font-family:var(--brand);font-size:21px;color:var(--ink);outline:none;transition:.2s}
-input::placeholder{color:var(--line2);font-family:var(--body);font-size:15px}
-input:focus{border-color:var(--gold)}
+input{width:100%;padding:14px 15px;border:1.5px solid var(--line2);border-radius:13px;background:var(--surface);font-family:var(--brand);font-size:19px;color:var(--ink);outline:none;transition:.2s;box-shadow:var(--shadow)}
+input::placeholder{color:var(--line2);font-family:var(--body);font-size:14.5px}
+input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(168,130,58,.14)}
 .hint{font-size:12px;color:var(--muted);margin-top:8px;font-style:italic;font-family:var(--brand)}
 .note{font-size:12px;color:var(--muted);line-height:1.5;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--goldsoft);border-radius:0 12px 12px 0;padding:12px 14px;margin:4px 0 22px}
 .erro{color:var(--alert);font-size:13px;font-weight:600;margin:0 0 14px;text-align:center;font-family:var(--body)}
@@ -170,7 +175,7 @@ input:focus{border-color:var(--gold)}
 
   <div class="scene show" id="s1">
     <div class="s1head">Escolha seu serviço</div>
-    <div class="cattabs" id="cats"><span class="catink" id="catink"></span></div>
+    <div class="catwrap" id="catwrap"><div class="cattabs" id="cats"><span class="catink" id="catink"></span></div><div class="scrollhint" id="catshint">deslize pro lado pra ver todas →</div></div>
     <div id="srvlist"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
   </div>
 
@@ -190,6 +195,7 @@ input:focus{border-color:var(--gold)}
     <p class="titsub">Confirme os dados e é só pronto.</p>
     <div class="divline"></div>
     <div class="resumo" id="resumo"></div>
+    <div style="font-family:var(--disp);font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin:0 2px 14px">Preencha pra confirmar</div>
     <div class="field">
       <label class="fl">Seu nome</label>
       <input id="nome" placeholder="Como quer ser chamada" autocomplete="name">
@@ -253,6 +259,8 @@ function go(n){
 
 var catsWrap=document.getElementById('cats');
 function moveInk(){ var a=catsWrap.querySelector('.cattab.on'); var ink=document.getElementById('catink'); if(a&&ink){ ink.style.left=a.offsetLeft+'px'; ink.style.width=a.offsetWidth+'px'; } }
+function checkCatScroll(){ var sc=catsWrap, wrap=document.getElementById('catwrap'), hint=document.getElementById('catshint'); if(!wrap)return; var over=sc.scrollWidth-sc.clientWidth>8; var atEnd=sc.scrollLeft>=(sc.scrollWidth-sc.clientWidth-8); wrap.classList.toggle('more',over&&!atEnd); hint.classList.toggle('show',over&&!atEnd); }
+catsWrap.addEventListener('scroll',checkCatScroll);
 function renderCats(){
   catsWrap.querySelectorAll('.cattab').forEach(function(e){e.remove();});
   CATS.forEach(function(c,i){
@@ -285,7 +293,7 @@ async function carregar(){
     CATS=[];
     CAT_ORDER.forEach(function(c){ if(grupos[c]&&grupos[c].length){ grupos[c].sort(function(a,b){return a.nome.localeCompare(b.nome);}); CATS.push({c:c,items:grupos[c]}); } });
     st.cat=0; renderCats(); renderMenu();
-    setTimeout(moveInk,150); setTimeout(moveInk,450);
+    setTimeout(function(){moveInk();checkCatScroll();},150); setTimeout(function(){moveInk();checkCatScroll();},450);
   }catch(e){ document.getElementById('srvlist').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; }
 }
 
@@ -369,7 +377,7 @@ bt.onclick=async function(){
 };
 document.getElementById('back3').onclick=function(){ document.getElementById('erro').hidden=true; go(2); };
 document.getElementById('voltar').onclick=function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; nome.value='';tel.value='';chk(); renderCats(); renderMenu(); go(1); };
-window.addEventListener('resize',moveInk);
+window.addEventListener('resize',function(){moveInk();checkCatScroll();});
 document.getElementById('waenc').href='https://wa.me/5531997970600?text='+encodeURIComponent('Oi! Vim pelo agendamento online e preciso de um encaixe 💛');
 carregar();
 </script>
