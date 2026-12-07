@@ -130,6 +130,9 @@ input:focus{border-color:var(--gold)}
 .btn:active{transform:translateY(1px)}
 .btn[disabled]{background:var(--surface2);color:var(--line2);box-shadow:none;cursor:not-allowed}
 .btn.ghost{background:var(--surface);color:var(--gold);border:1px solid var(--line2);box-shadow:var(--shadow);margin-top:14px;text-transform:none;letter-spacing:.3px;font-size:13.5px}
+.back{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:var(--muted);font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:.3px;cursor:pointer;padding:2px 2px;margin:-4px 0 10px}
+.back:hover{color:var(--gold)}
+.back .ar{font-size:20px;line-height:1;margin-top:-2px}
 
 .loading{text-align:center;color:var(--muted);font-family:var(--brand);font-style:italic;font-size:16px;padding:40px 0}
 .spin{width:28px;height:28px;border:2.5px solid var(--line2);border-top-color:var(--gold);border-radius:50%;animation:rot .8s linear infinite;margin:0 auto 14px}
@@ -182,6 +185,7 @@ input:focus{border-color:var(--gold)}
   </div>
 
   <div class="scene" id="s3">
+    <button class="back" id="back3"><span class="ar">‹</span> Voltar</button>
     <h2 class="title">Quase lá</h2>
     <p class="titsub">Confirme os dados e é só pronto.</p>
     <div class="divline"></div>
@@ -363,6 +367,7 @@ bt.onclick=async function(){
     }
   }catch(err){ var e2=document.getElementById('erro'); e2.textContent='Sem conexão. Tente de novo.'; e2.hidden=false; bt.disabled=false; bt.textContent=prev; }
 };
+document.getElementById('back3').onclick=function(){ document.getElementById('erro').hidden=true; go(2); };
 document.getElementById('voltar').onclick=function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; nome.value='';tel.value='';chk(); renderCats(); renderMenu(); go(1); };
 window.addEventListener('resize',moveInk);
 document.getElementById('waenc').href='https://wa.me/5531997970600?text='+encodeURIComponent('Oi! Vim pelo agendamento online e preciso de um encaixe 💛');
