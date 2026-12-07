@@ -547,10 +547,10 @@ function firstAllowedTab(){ for(const k of ['meudia','agenda','clientes','conver
 const valorMostra=a=>{const v=valorAt(a); if(v==null)return null; if(isAdmin()||isSocia())return v; return v*(1-pctPro(S.me)/100);};
 const precoDe=l=>{const p=S.precos[l.servico_id];return p?Number(p.preco):null};
 const custoDe=l=>{const p=S.precos[l.servico_id];return p?Number(p.custo):0};
-const valorFinal=l=>{const pr=precoDe(l);return pr==null?null:pr-(Number(l.desconto)||0)+(Number(l.acrescimo)||0)};
+const valorFinal=l=>{const pr=precoDe(l);if(pr==null)return null;const base=(l.preco_fechado!=null?Number(l.preco_fechado):pr);return base-(Number(l.desconto)||0)+(Number(l.acrescimo)||0)};
 // modelo: card = CLIENTE; serviços = agendamentos ligados por lead_id
 const servicosDoLead=id=>S.agendamentos.filter(a=>a.lead_id===id && a.status!=='cancelado').sort((a,b)=>new Date(b.inicio||0)-new Date(a.inicio||0));
-const valorAt=a=>{const p=S.precos[a.servico_id];return p?Number(p.preco)-(Number(a.desconto)||0)+(Number(a.acrescimo)||0):null};
+const valorAt=a=>{const p=S.precos[a.servico_id];if(!p)return null;const base=(a.preco_fechado!=null?Number(a.preco_fechado):Number(p.preco));return base-(Number(a.desconto)||0)+(Number(a.acrescimo)||0);};
 const custoAt=a=>{const p=S.precos[a.servico_id];return p?Number(p.custo):0};
 const statusLabel=s=>s==='realizado'?'realizado':s==='faltou'?'faltou':s==='cancelado'?'cancelado':'agendado';
 
@@ -1309,11 +1309,12 @@ function openServ(id){
   const nome=inp('text',s.nome);
   const proOpts=S.pros.filter(p=>p.presta_servico!==false).map(p=>[p.id,p.nome]);
   const pro=sel(proOpts, s.profissional_id); // admin e sócias escolhem a profissional
-  const tempo=inp('number',s.tempo_min); const custo=inp('number',price.custo); const preco=inp('number',price.preco);
+  const tempo=inp('number',s.tempo_min); const custo=inp('number',price.custo); const preco=inp('number',price.preco); const descpct=inp('number',price.desconto_pct!=null?price.desconto_pct:'');
   m.appendChild(field('Nome do serviço',nome));
   if(canPreco()) m.appendChild(field('Profissional',pro)); // profissional comum só mexe nos dela
   const two=EL('div','two'); two.appendChild(field('Tempo (min)',tempo)); two.appendChild(field('Custo',custo)); m.appendChild(two);
   m.appendChild(field('Preço',preco));
+  m.appendChild(field('Oferta — desconto (%). Vazio = sem oferta',descpct));
   const act=EL('div','mactions');
   if(id){const del=EL('button','btn ghost sm','Excluir');del.style.marginRight='auto';del.onclick=async()=>{if(!await confirmar({titulo:'Excluir serviço?',texto:'O serviço sai da lista. Os atendimentos já feitos continuam no histórico.',ok:'Excluir'}))return;await sb.from('servicos').delete().eq('id',id);ov.remove();await loadAll();render()};act.appendChild(del);}
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
@@ -1326,7 +1327,7 @@ function openServ(id){
     if(id){ const r=await sb.from('servicos').update(d).eq('id',id); err=r.error; }
     else{ const r=await sb.from('servicos').insert(d).select().single(); err=r.error; sid=r.data&&r.data.id; }
     if(err){ alert('Não consegui salvar o serviço: '+err.message); save.textContent='Salvar'; return; }
-    if(sid){ const r2=await sb.from('servicos_preco').upsert({servico_id:sid,custo:Number(custo.value)||0,preco:Number(preco.value)||0}); if(r2.error) alert('Serviço salvo, mas o preço não: '+r2.error.message); }
+    if(sid){ const r2=await sb.from('servicos_preco').upsert({servico_id:sid,custo:Number(custo.value)||0,preco:Number(preco.value)||0,desconto_pct:(String(descpct.value).trim()===''?null:(Number(descpct.value)||null))}); if(r2.error) alert('Serviço salvo, mas o preço não: '+r2.error.message); }
     ov.remove(); await loadAll(); render();
   };
   act.appendChild(cancel); act.appendChild(save); m.appendChild(act);
@@ -2259,7 +2260,7 @@ function openAgendamento(ag,prefill){
     defBox.hidden=true;
     const s=servById(serv.value),p=proById(s.profissional_id);
     if(!s.id){info.textContent='';return;}
-    let txt='Profissional: <b>'+(p.nome||'?')+'</b> · duração '+(s.tempo_min||30)+' min';
+    let txt='Profissional: <b>'+(p.nome||'?')+'</b> · duração '+(s.tempo_min||30)+' min';const _ofp=S.precos[s.id];if(_ofp&&_ofp.desconto_pct!=null&&Number(_ofp.desconto_pct)>0){txt+=' · <b style="color:var(--gold)">em oferta −'+Number(_ofp.desconto_pct)+'%</b>';}
     const pr=S.precos[s.id];
     if(pr&&canMoney(s.profissional_id)){const d=Number(desc.value)||0;txt+=' · <b class="gold">'+fmt(Number(pr.preco)-d)+'</b>'+(d>0?' (desc '+fmt(d)+')':'');}
     info.innerHTML=txt;};
@@ -2308,6 +2309,7 @@ function openAgendamento(ag,prefill){
     }
     const inicio=new Date(data.value+'T'+hora.value+':00');
     const fim=new Date(inicio.getTime()+durMin*60000);
+    let precoFechado=null; if(servId){ const _pf=S.precos[servId]; if(_pf && _pf.desconto_pct!=null && Number(_pf.desconto_pct)>0){ precoFechado=Math.round(Number(_pf.preco)*(1-Number(_pf.desconto_pct)/100)*100)/100; } }
     // Studio não abre domingo (0) nem segunda (1) — pergunta antes de agendar mesmo assim
     const wd=inicio.getDay();
     if((wd===0||wd===1) && !confirmedDay){
@@ -2321,7 +2323,7 @@ function openAgendamento(ag,prefill){
       warn.style.color='var(--warn)'; confirmed=true; save.textContent='Agendar mesmo assim'; return;
     }
     if(save.disabled)return; save.disabled=true; save.textContent='Salvando…'; // trava duplo clique (não duplica agendamento/card)
-    const row={cliente_nome:nome.value.trim(),cliente_telefone:tel.value.trim()||null,servico_id:servId,profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),desconto:Number(desc.value)||0,acrescimo:Number(acr.value)||0,obs:obs.value.trim()||null};
+    const row={cliente_nome:nome.value.trim(),cliente_telefone:tel.value.trim()||null,servico_id:servId,profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),desconto:Number(desc.value)||0,acrescimo:Number(acr.value)||0,obs:obs.value.trim()||null,preco_fechado:precoFechado};
     if(!isEdit) row.status='marcado';
     // todo serviço pertence a um card de cliente — acha ou cria (sem duplicar)
     let leadId = prefill.lead_id || (isEdit?ag.lead_id:null);
