@@ -286,7 +286,7 @@ async function abrirHorarios(){
   document.getElementById('chosen').innerHTML='<div style="flex:1;min-width:0"><div class="ck"></div><div class="cn"></div><div class="cm"></div></div><button class="trocar" id="btrocar">trocar</button>';
   document.querySelector('#chosen .ck').textContent=CATS[st.cat].c;
   document.querySelector('#chosen .cn').textContent=s.nome;
-  document.querySelector('#chosen .cm').textContent=s.tempo_min+' min · com '+s.prof_nome;
+  document.querySelector('#chosen .cm').textContent='com '+s.prof_nome;
   document.getElementById('btrocar').onclick=function(){go(1);};
   document.getElementById('days').innerHTML='';
   document.getElementById('slots').innerHTML='<div class="loading"><div class="spin"></div>Buscando horários…</div>';
@@ -329,12 +329,10 @@ function irResumo(){
     '<div class="rrow"><span class="rk">Serviço</span><span class="rv" id="r_sv"></span></div>'+
     '<div class="rrow"><span class="rk">Profissional</span><span class="rv" id="r_pr"></span></div>'+
     '<div class="rrow"><span class="rk">Quando</span><span class="rv" id="r_dt"></span></div>'+
-    '<div class="rrow"><span class="rk">Duração</span><span class="rv" id="r_du"></span></div>'+
     '<div class="rrow"><span class="rk">Valor</span><span class="rv g" id="r_vl"></span></div>';
   document.getElementById('r_sv').textContent=s.nome;
   document.getElementById('r_pr').textContent=s.prof_nome;
   document.getElementById('r_dt').textContent=dataLonga(st.date)+' · '+st.time;
-  document.getElementById('r_du').textContent=s.tempo_min+' min';
   document.getElementById('r_vl').textContent=fmtPreco(s.preco);
   document.getElementById('erro').hidden=true;
   go(3);
