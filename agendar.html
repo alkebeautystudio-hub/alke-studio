@@ -67,7 +67,7 @@ h2.title{font-family:var(--brand);font-weight:600;font-size:29px;line-height:1.0
 .catwrap::after{content:"";position:absolute;top:0;right:0;height:48px;width:42px;background:linear-gradient(90deg,transparent,var(--bg) 78%);pointer-events:none;opacity:0;transition:opacity .3s}
 .catwrap.more::after{opacity:.95}
 .scrollhint{font-family:var(--brand);font-style:italic;font-size:12px;color:var(--muted);text-align:right;margin:0 2px;opacity:0;max-height:0;overflow:hidden;transition:opacity .3s}
-.scrollhint.show{opacity:1;max-height:20px;margin-top:5px}
+.scrollhint.show{opacity:1;max-height:22px;margin:0 2px 4px}
 
 .menu{display:flex;flex-direction:column;animation:fade .32s ease both}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -175,7 +175,8 @@ input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(168,130,58,.14)}
 
   <div class="scene show" id="s1">
     <div class="s1head">Escolha seu serviço</div>
-    <div class="catwrap" id="catwrap"><div class="cattabs" id="cats"><span class="catink" id="catink"></span></div><div class="scrollhint" id="catshint">deslize pro lado pra ver todas →</div></div>
+    <div class="scrollhint" id="catshint">deslize pro lado pra ver todas as categorias →</div>
+    <div class="catwrap" id="catwrap"><div class="cattabs" id="cats"><span class="catink" id="catink"></span></div></div>
     <div id="srvlist"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
   </div>
 
@@ -261,6 +262,22 @@ var catsWrap=document.getElementById('cats');
 function moveInk(){ var a=catsWrap.querySelector('.cattab.on'); var ink=document.getElementById('catink'); if(a&&ink){ ink.style.left=a.offsetLeft+'px'; ink.style.width=a.offsetWidth+'px'; } }
 function checkCatScroll(){ var sc=catsWrap, wrap=document.getElementById('catwrap'), hint=document.getElementById('catshint'); if(!wrap)return; var over=sc.scrollWidth-sc.clientWidth>8; var atEnd=sc.scrollLeft>=(sc.scrollWidth-sc.clientWidth-8); wrap.classList.toggle('more',over&&!atEnd); hint.classList.toggle('show',over&&!atEnd); }
 catsWrap.addEventListener('scroll',checkCatScroll);
+// arrastar a lista de serviços pro lado troca de categoria
+(function(){
+  var sl=document.getElementById('srvlist'); var sx=null,sy=null;
+  sl.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+  sl.addEventListener('touchend',function(e){
+    if(sx==null)return; var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null;
+    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.4){
+      var n=st.cat+(dx<0?1:-1);
+      if(n>=0 && n<CATS.length){ st.cat=n;
+        catsWrap.querySelectorAll('.cattab').forEach(function(el,j){el.classList.toggle('on',j===n);});
+        var act=catsWrap.querySelectorAll('.cattab')[n]; if(act)act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+        moveInk(); checkCatScroll(); renderMenu();
+      }
+    }
+  },{passive:true});
+})();
 function renderCats(){
   catsWrap.querySelectorAll('.cattab').forEach(function(e){e.remove();});
   CATS.forEach(function(c,i){
