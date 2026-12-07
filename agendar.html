@@ -79,6 +79,8 @@ h2.title{font-family:var(--brand);font-weight:600;font-size:29px;line-height:1.0
 .srvn{font-family:var(--brand);font-weight:600;font-size:20px;color:var(--ink);transition:.2s;line-height:1.12}
 .leader{flex:1;min-width:14px;border-bottom:1px dotted var(--line2);transform:translateY(-5px)}
 .price{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--gold);white-space:nowrap}
+.price s{color:var(--line2);font-weight:600;font-size:12.5px;margin-right:7px}
+.ofbadge{display:inline-block;margin-left:8px;font-family:var(--disp);font-weight:700;font-size:9.5px;letter-spacing:.5px;color:#fff;background:linear-gradient(135deg,var(--gold2),var(--gold));padding:3px 7px;border-radius:99px;vertical-align:middle;transform:translateY(-2px)}
 
 .chosen{position:relative;display:flex;align-items:center;gap:12px;padding:15px 16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:var(--shadow);overflow:hidden}
 .chosen::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(var(--gold2),var(--gold))}
@@ -254,6 +256,7 @@ var CATS=[], st={cat:0,svc:null,dias:null,dia:0,date:null,time:null};
 function go(n){
   var sc=document.querySelectorAll('.scene'); for(var i=0;i<sc.length;i++)sc[i].classList.remove('show');
   document.getElementById('s'+n).classList.add('show');
+  if(n!==2 && typeof stopSlotPoll==='function') stopSlotPoll();
   for(var k=1;k<=3;k++){ var d=document.querySelector('.pstep[data-p="'+k+'"]'); d.classList.remove('on','done'); if(k<n)d.classList.add('done'); if(k===n)d.classList.add('on'); }
   window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -294,7 +297,9 @@ function renderMenu(){
     var el=document.createElement('div');el.className='srv';
     el.innerHTML='<span class="srvn"></span><span class="leader"></span><span class="price"></span>';
     el.querySelector('.srvn').textContent=s.nome;
-    el.querySelector('.price').textContent=fmtPreco(s.preco);
+    var pel=el.querySelector('.price');
+    if(s.desconto_pct && s.preco!=null){ var np=Math.round(s.preco*(1-s.desconto_pct/100)*100)/100; pel.innerHTML='<s>'+fmtPreco(s.preco)+'</s>'+fmtPreco(np); el.querySelector('.srvn').insertAdjacentHTML('afterend','<span class="ofbadge">−'+s.desconto_pct+'%</span>'); }
+    else { pel.textContent=fmtPreco(s.preco); }
     el.onclick=function(){ st.svc=s; st.slot=null; abrirHorarios(); };
     menu.appendChild(el);
   });
@@ -329,10 +334,15 @@ async function abrirHorarios(){
     st.dias=(r.ok&&r.dias?r.dias:[]).filter(function(d){return !d.fechado;});
     st.dia=0;
     var fd=st.dias.findIndex(function(d){return !d.cheio;}); if(fd>0)st.dia=fd;
-    montarDias(); montarSlots();
+    montarDias(); montarSlots(); startSlotPoll();
   }catch(e){ document.getElementById('slots').innerHTML='<div class="empty">Não consegui buscar os horários. Tente de novo.</div>'; }
 }
 
+var slotTimer=null;
+function stopSlotPoll(){ if(slotTimer){clearInterval(slotTimer);slotTimer=null;} }
+function startSlotPoll(){ stopSlotPoll(); slotTimer=setInterval(refreshSlots,20000); }
+async function refreshSlots(){ if(!st.svc||!document.getElementById('s2').classList.contains('show'))return; try{ var r=await api('slots',{servico_id:st.svc.id}); if(!r.ok)return; var keep=(st.dias&&st.dias[st.dia])?st.dias[st.dia].date:null; st.dias=(r.dias||[]).filter(function(d){return !d.fechado;}); var ni=st.dias.findIndex(function(d){return d.date===keep;}); st.dia=ni>=0?ni:0; if(st.time&&st.date){ var dd=st.dias.find(function(d){return d.date===st.date;}); if(!dd||dd.slots.indexOf(st.time)<0)st.time=null; } montarDias(); montarSlots(); }catch(e){} }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) refreshSlots(); });
 function montarDias(){
   var wrap=document.getElementById('days'); wrap.innerHTML=''; var tb=todayBR();
   st.dias.forEach(function(d,i){
@@ -363,10 +373,10 @@ function irResumo(){
     '<div class="rrow"><span class="rk">Profissional</span><span class="rv" id="r_pr"></span></div>'+
     '<div class="rrow"><span class="rk">Quando</span><span class="rv" id="r_dt"></span></div>'+
     '<div class="rrow"><span class="rk">Valor</span><span class="rv g" id="r_vl"></span></div>';
-  document.getElementById('r_sv').textContent=s.nome;
+  document.getElementById('r_sv').innerHTML=''; document.getElementById('r_sv').appendChild(document.createTextNode(s.nome)); if(s.desconto_pct){ document.getElementById('r_sv').insertAdjacentHTML('beforeend','<span class="ofbadge">−'+s.desconto_pct+'%</span>'); }
   document.getElementById('r_pr').textContent=s.prof_nome;
   document.getElementById('r_dt').textContent=dataLonga(st.date)+' · '+st.time;
-  document.getElementById('r_vl').textContent=fmtPreco(s.preco);
+  if(s.desconto_pct && s.preco!=null){ var _np=Math.round(s.preco*(1-s.desconto_pct/100)*100)/100; document.getElementById('r_vl').innerHTML='<s style="color:var(--line2);font-size:14px;font-weight:600;margin-right:7px">'+fmtPreco(s.preco)+'</s>'+fmtPreco(_np); } else { document.getElementById('r_vl').textContent=fmtPreco(s.preco); }
   document.getElementById('erro').hidden=true;
   go(3);
 }
