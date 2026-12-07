@@ -302,7 +302,7 @@ async function abrirHorarios(){
 
 function montarDias(){
   var wrap=document.getElementById('days'); wrap.innerHTML=''; var tb=todayBR();
-  st.dias.slice(0,10).forEach(function(d,i){
+  st.dias.forEach(function(d,i){
     var el=document.createElement('div'); el.className='day'+(i===st.dia?' on':'');
     var pday=d.date.split('-')[2];
     var wd=(d.date===tb)?'hoje':WD[d.dow];
