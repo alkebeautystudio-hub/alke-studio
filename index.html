@@ -1819,11 +1819,11 @@ function acertoCalc(mes){
   (S.despesas||[]).filter(d=>(d.mes||'').slice(0,7)===mes).forEach(d=>{ if(paid[d.profissional_id]!=null) paid[d.profissional_id]+=Number(d.valor)||0; });
   // fixos que uma sócia pagou sozinha também entram no acerto (quem pagou do bolso)
   (S.custosFixos||[]).filter(f=>(f.mes||'').slice(0,7)===mes && f.pago && f.pago_por).forEach(f=>{ if(paid[f.pago_por]!=null) paid[f.pago_por]+=Number(f.valor)||0; });
-  const diff=(paid[A.id]-paid[B.id])/2; // >0: B deve A | <0: A deve B
-  const credor = diff>=0?A:B, devedor = diff>=0?B:A; const alvo=Math.abs(diff);
-  // acertos já registrados NESSE mês (na direção devedor→credor abatem; o contrário soma)
-  let pago=0; (S.acertos||[]).filter(a=>(a.mes||'')===mes).forEach(a=>{ if(a.de_pro===devedor.id&&a.para_pro===credor.id)pago+=Number(a.valor)||0; else if(a.de_pro===credor.id&&a.para_pro===devedor.id)pago-=Number(a.valor)||0; });
-  const valor=Math.max(0, alvo-pago);
+  // saldo líquido: >0 = B deve A | <0 = A deve B. Começa pela diferença dos gastos e abate/soma os acertos já feitos (nos dois sentidos).
+  let net=(paid[A.id]-paid[B.id])/2;
+  (S.acertos||[]).filter(a=>(a.mes||'')===mes).forEach(a=>{ const v=Number(a.valor)||0; if(a.de_pro===B.id&&a.para_pro===A.id) net-=v; else if(a.de_pro===A.id&&a.para_pro===B.id) net+=v; });
+  const credor = net>=0?A:B, devedor = net>=0?B:A; const valor=Math.abs(net);
+  const alvo=Math.abs((paid[A.id]-paid[B.id])/2);
   return {soc,A,B,paid,credor,devedor,valor,alvo,quitado:(valor<0.01),mes};
 }
 function acertoPanel(){
@@ -1834,8 +1834,7 @@ function acertoPanel(){
   ac.soc.forEach(s=>{ const row=EL('div','rowline'); const dot=EL('span','dot');dot.style.cssText='background:'+(s.cor||'#A8823A')+';margin-right:8px'; const nm=EL('span');nm.appendChild(dot);nm.appendChild(document.createTextNode(s.nome+' pagou')); row.appendChild(nm); row.appendChild(Object.assign(EL('b','serif'),{textContent:fmt(ac.paid[s.id])})); p.appendChild(row); });
   const box=EL('div');box.style.cssText='margin-top:12px;padding:13px;border-radius:12px;font-size:14px';
   const temGasto=(ac.paid[ac.A.id]+ac.paid[ac.B.id])>0.01;
-  if(ac.alvo<0.01){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML = temGasto?'<b>✓ Tá quite nesse mês</b> — as duas pagaram igual.':'Nenhum gasto do bolso nesse mês.'; }
-  else if(ac.quitado){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML='<b>✓ Acertado nesse mês</b> — a dívida desse mês já foi paga.'; }
+  if(ac.quitado){ box.style.background='color-mix(in srgb,var(--win) 12%,var(--surface))'; box.innerHTML = temGasto?'<b>✓ Tá quite nesse mês</b> — ninguém deve nada agora.':'Nenhum gasto do bolso nesse mês.'; }
   else { box.style.background='var(--goldsoft)'; box.innerHTML='<b>'+ac.devedor.nome+'</b> passa <b class="gold">'+fmt(ac.valor)+'</b> pra <b>'+ac.credor.nome+'</b> pra ficar quite nesse mês.'; }
   p.appendChild(box);
   if(!ac.quitado && ac.valor>=0.01){ const b=EL('button','btn sm','Já acertamos ✓'); b.style.marginTop='10px'; b.onclick=()=>settleModal(ac); p.appendChild(b); }
