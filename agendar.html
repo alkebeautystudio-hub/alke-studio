@@ -139,11 +139,9 @@ section{position:relative;z-index:1}
 .bookcta .cta-note{margin-top:13px;font-size:12.5px;color:var(--muted);font-family:var(--brand);font-style:italic}
 
 /* modal/tela dedicada do agendamento */
-.bookmodal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(26,21,15,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.bookmodal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px calc(16px + env(safe-area-inset-right,0px));background:rgba(26,21,15,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .bookmodal.open{opacity:1;visibility:visible;transition:opacity .3s}
-@media(min-width:620px){.bookmodal{align-items:center;padding:24px}}
-.bm-sheet{position:relative;width:100%;max-width:520px;max-height:94vh;display:flex;flex-direction:column;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -12px 50px rgba(26,21,15,.4);transform:translateY(100%);transition:transform .4s cubic-bezier(.16,1,.3,1);overflow:hidden}
-@media(min-width:620px){.bm-sheet{border-radius:22px;transform:translateY(20px) scale(.98);opacity:0;transition:transform .35s cubic-bezier(.16,1,.3,1),opacity .3s}}
+.bm-sheet{position:relative;width:100%;max-width:470px;height:min(86vh,640px);display:flex;flex-direction:column;background:var(--bg);border-radius:22px;box-shadow:0 24px 64px rgba(26,21,15,.42);transform:translateY(14px) scale(.98);opacity:0;transition:transform .32s cubic-bezier(.16,1,.3,1),opacity .28s;overflow:hidden}
 .bookmodal.open .bm-sheet{transform:none;opacity:1}
 .bm-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line);background:var(--surface);position:relative}
 .bm-top::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
@@ -193,6 +191,9 @@ h2.title{font-family:var(--brand);font-weight:600;font-size:29px;line-height:1.0
 .srv:hover::before{transform:translateY(-50%) scaleY(1)}
 .srv:hover .srvn{color:var(--gold)}
 .srvn{font-family:var(--brand);font-weight:600;font-size:20px;color:var(--ink);transition:.2s;line-height:1.12}
+.srv.svctext{cursor:default}
+.srv.svctext:hover .srvn{color:var(--ink)}
+.srv.svctext:hover::before{transform:translateY(-50%) scaleY(0)}
 .leader{flex:1;min-width:14px;border-bottom:1px dotted var(--line2);transform:translateY(-5px)}
 .price{font-family:var(--disp);font-weight:700;font-size:15px;color:var(--gold);white-space:nowrap}
 .price s{color:var(--line2);font-weight:600;font-size:12.5px;margin-right:7px}
@@ -411,7 +412,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
   <div class="wrapc">
     <div class="eyebrow2">Nossos serviços</div>
     <h2 class="sechead">O que a gente faz</h2>
-    <p class="secintro">Cílios, sobrancelhas, micropigmentação, unhas e mais. Deslize pra ver todos e toque num serviço pra agendar.</p>
+    <p class="secintro">Cílios, sobrancelhas, micropigmentação, unhas e mais. Deslize pra ver todos. Pra marcar, é só tocar em Agendar online.</p>
     <div class="scrollhint" id="svcHint">deslize pro lado pra ver todas as categorias →</div>
     <div class="catwrap" id="svcWrap"><div class="cattabs" id="svcCats"><span class="catink" id="svcInk"></span></div></div>
     <div id="svcList"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
@@ -736,10 +737,9 @@ svcCatsWrap.addEventListener('scroll',svcScroll);
 function svcRenderItems(){
   var box=document.getElementById('svcList'); var menu=document.createElement('div'); menu.className='menu';
   var c=CATS[svcCat]; (c?c.items:[]).forEach(function(s){
-    var el=document.createElement('div');el.className='srv';
+    var el=document.createElement('div');el.className='srv svctext';
     var nm=document.createElement('span');nm.className='srvn';nm.textContent=s.nome;el.appendChild(nm);
     if(s.desconto_pct){ nm.insertAdjacentHTML('afterend','<span class="ofbadge">oferta</span>'); }
-    el.onclick=function(){ openBooking(s); };
     menu.appendChild(el);
   });
   box.innerHTML=''; box.appendChild(menu);
@@ -833,8 +833,11 @@ function renderMenu(){
   var wrap=document.getElementById('srvlist'); var menu=document.createElement('div'); menu.className='menu';
   (CATS[st.cat]?CATS[st.cat].items:[]).forEach(function(s){
     var el=document.createElement('div');el.className='srv';
-    var nm=document.createElement('span');nm.className='srvn';nm.textContent=s.nome;el.appendChild(nm);
-    if(s.desconto_pct){ nm.insertAdjacentHTML('afterend','<span class="ofbadge">oferta</span>'); }
+    el.innerHTML='<span class="srvn"></span><span class="leader"></span><span class="price"></span>';
+    el.querySelector('.srvn').textContent=s.nome;
+    var pel=el.querySelector('.price');
+    if(s.desconto_pct && s.preco!=null){ var np=Math.round(s.preco*(1-s.desconto_pct/100)*100)/100; pel.innerHTML='<s>'+fmtPreco(s.preco)+'</s>'+fmtPreco(np); el.querySelector('.srvn').insertAdjacentHTML('afterend','<span class="ofbadge">−'+s.desconto_pct+'%</span>'); }
+    else { pel.textContent=fmtPreco(s.preco); }
     el.onclick=function(){ st.svc=s; st.slot=null; abrirHorarios(); };
     menu.appendChild(el);
   });
