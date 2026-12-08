@@ -107,7 +107,9 @@ section{position:relative;z-index:1}
 .sec.dark .secintro{color:rgba(244,234,212,.72)}
 
 /* servicos catalog */
-.catalogo{margin-top:34px;display:grid;gap:34px}
+#catwrap2{margin-top:22px}
+#catwrap2 .cattabs{margin:0 0 4px}
+.catalogo{margin-top:6px}
 .catgrp h3{font-family:var(--brand);font-weight:600;font-size:25px;letter-spacing:.3px;padding-bottom:10px;border-bottom:1.5px solid var(--line2);margin-bottom:4px}
 .citem{display:flex;align-items:baseline;gap:12px;padding:15px 2px;border-bottom:1px solid var(--line)}
 .citem .ci-main{min-width:0}
@@ -377,7 +379,9 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
     <div class="eyebrow2">Serviços</div>
     <h2 class="sechead">O que a gente faz</h2>
     <p class="secintro">Unhas, sobrancelhas, cílios e micropigmentação. Escolha o serviço e agende online — o horário livre aparece na hora.</p>
-    <div class="catalogo" id="catalogo"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
+    <div class="scrollhint" id="catHint2">deslize pro lado pra ver todas as categorias →</div>
+    <div class="catwrap" id="catwrap2"><div class="cattabs" id="catCats"><span class="catink" id="catInk2"></span></div></div>
+    <div class="catalogo" id="catItems"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
     <p class="catnote">Os preços podem variar conforme o tamanho e o estado natural. Na dúvida, a gente te orienta no atendimento.</p>
   </div>
 </section>
@@ -740,43 +744,64 @@ function renderMenu(){
   wrap.innerHTML=''; wrap.appendChild(menu);
 }
 
-/* catálogo da seção Serviços (mesmos dados) */
-function renderCatalogo(){
-  var box=document.getElementById('catalogo'); box.innerHTML='';
-  CATS.forEach(function(c){
-    var grp=document.createElement('div'); grp.className='catgrp';
-    var h=document.createElement('h3'); h.textContent=c.c; grp.appendChild(h);
-    c.items.forEach(function(s){
-      var it=document.createElement('div'); it.className='citem';
-      var main=document.createElement('div'); main.className='ci-main';
-      var nm=document.createElement('div'); nm.className='ci-n'; nm.textContent=s.nome;
-      if(s.desconto_pct){ nm.insertAdjacentHTML('beforeend','<span class="ofbadge">−'+s.desconto_pct+'%</span>'); }
-      main.appendChild(nm);
-      var dur=fmtDur(s.tempo_min); if(dur){ var dd=document.createElement('div'); dd.className='ci-d'; dd.textContent=dur; main.appendChild(dd); }
-      var lead=document.createElement('div'); lead.className='ci-lead';
-      var p=document.createElement('div'); p.className='ci-p';
-      if(s.desconto_pct && s.preco!=null){ var np=Math.round(s.preco*(1-s.desconto_pct/100)*100)/100; p.innerHTML='<s>'+fmtPreco(s.preco)+'</s>'+fmtPreco(np); }
-      else { p.textContent=fmtPreco(s.preco); }
-      it.appendChild(main); it.appendChild(lead); it.appendChild(p);
-      it.style.cursor='pointer';
-      it.onclick=function(){ st.svc=s; var ci=CATS.indexOf(c); if(ci>=0){st.cat=ci; renderCats(); renderMenu();} abrirHorarios(); };
-      grp.appendChild(it);
-    });
-    box.appendChild(grp);
+/* catálogo da seção Serviços — abas de categoria lado a lado (mesmos dados) */
+var catTab=0;
+var catCatsWrap=document.getElementById('catCats');
+function moveInk2(){ var a=catCatsWrap.querySelector('.cattab.on'); var ink=document.getElementById('catInk2'); if(a&&ink){ ink.style.left=a.offsetLeft+'px'; ink.style.width=a.offsetWidth+'px'; } }
+function checkCatScroll2(){ var sc=catCatsWrap, wrap=document.getElementById('catwrap2'), hint=document.getElementById('catHint2'); if(!wrap)return; var over=sc.scrollWidth-sc.clientWidth>8; var atEnd=sc.scrollLeft>=(sc.scrollWidth-sc.clientWidth-8); wrap.classList.toggle('more',over&&!atEnd); hint.classList.toggle('show',over&&!atEnd); }
+catCatsWrap.addEventListener('scroll',checkCatScroll2);
+(function(){
+  var box=document.getElementById('catItems'); var sx=null,sy=null;
+  box.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
+  box.addEventListener('touchend',function(e){
+    if(sx==null)return; var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null;
+    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.4){ var nn=catTab+(dx<0?1:-1); if(nn>=0 && nn<CATS.length){ catTab=nn; catCatsWrap.querySelectorAll('.cattab').forEach(function(el,j){el.classList.toggle('on',j===nn);}); var act=catCatsWrap.querySelectorAll('.cattab')[nn]; if(act)act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); moveInk2(); checkCatScroll2(); renderCatItems(); } }
+  },{passive:true});
+})();
+function renderCatItems(){
+  var box=document.getElementById('catItems'); box.innerHTML='';
+  var c=CATS[catTab]; if(!c) return;
+  c.items.forEach(function(s){
+    var it=document.createElement('div'); it.className='citem';
+    var main=document.createElement('div'); main.className='ci-main';
+    var nm=document.createElement('div'); nm.className='ci-n'; nm.textContent=s.nome;
+    if(s.desconto_pct){ nm.insertAdjacentHTML('beforeend','<span class="ofbadge">−'+s.desconto_pct+'%</span>'); }
+    main.appendChild(nm);
+    var dur=fmtDur(s.tempo_min); if(dur){ var dd=document.createElement('div'); dd.className='ci-d'; dd.textContent=dur; main.appendChild(dd); }
+    var lead=document.createElement('div'); lead.className='ci-lead';
+    var p=document.createElement('div'); p.className='ci-p';
+    if(s.desconto_pct && s.preco!=null){ var np=Math.round(s.preco*(1-s.desconto_pct/100)*100)/100; p.innerHTML='<s>'+fmtPreco(s.preco)+'</s>'+fmtPreco(np); }
+    else { p.textContent=fmtPreco(s.preco); }
+    it.appendChild(main); it.appendChild(lead); it.appendChild(p);
+    it.style.cursor='pointer';
+    it.onclick=function(){ st.svc=s; st.cat=catTab; renderCats(); renderMenu(); abrirHorarios(); };
+    box.appendChild(it);
   });
+}
+function renderCatalogo(){
+  catCatsWrap.querySelectorAll('.cattab').forEach(function(e){e.remove();});
+  if(catTab>=CATS.length) catTab=0;
+  CATS.forEach(function(c,i){
+    var el=document.createElement('button');el.type='button';el.className='cattab'+(i===catTab?' on':'');
+    el.textContent=c.c;
+    el.onclick=function(){ catTab=i; catCatsWrap.querySelectorAll('.cattab').forEach(function(e,j){e.classList.toggle('on',j===i);}); moveInk2(); renderCatItems(); el.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); };
+    catCatsWrap.appendChild(el);
+  });
+  moveInk2(); renderCatItems();
+  setTimeout(function(){moveInk2();checkCatScroll2();},150); setTimeout(function(){moveInk2();checkCatScroll2();},450);
 }
 
 async function carregar(){
   try{
     var d=await api('dados');
-    if(!d.ok||!d.servicos||!d.servicos.length){ document.getElementById('srvlist').innerHTML='<div class="empty">Não consegui carregar os serviços agora. Tente de novo em instantes.</div>'; document.getElementById('catalogo').innerHTML='<div class="empty">Não consegui carregar os serviços agora.</div>'; return; }
+    if(!d.ok||!d.servicos||!d.servicos.length){ document.getElementById('srvlist').innerHTML='<div class="empty">Não consegui carregar os serviços agora. Tente de novo em instantes.</div>'; document.getElementById('catItems').innerHTML='<div class="empty">Não consegui carregar os serviços agora.</div>'; return; }
     var grupos={};
     d.servicos.forEach(function(s){ var c=catOf(s.nome); (grupos[c]=grupos[c]||[]).push(s); });
     CATS=[];
     CAT_ORDER.forEach(function(c){ if(grupos[c]&&grupos[c].length){ grupos[c].sort(function(a,b){return a.nome.localeCompare(b.nome);}); CATS.push({c:c,items:grupos[c]}); } });
     st.cat=0; renderCats(); renderMenu(); renderCatalogo();
     setTimeout(function(){moveInk();checkCatScroll();},150); setTimeout(function(){moveInk();checkCatScroll();},450);
-  }catch(e){ document.getElementById('srvlist').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; document.getElementById('catalogo').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; }
+  }catch(e){ document.getElementById('srvlist').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; document.getElementById('catItems').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; }
 }
 
 async function abrirHorarios(){
@@ -864,7 +889,7 @@ bt.onclick=async function(){
 };
 document.getElementById('back3').onclick=function(){ document.getElementById('erro').hidden=true; go(2); };
 document.getElementById('voltar').onclick=function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; nome.value='';tel.value='';chk(); renderCats(); renderMenu(); go(1); };
-window.addEventListener('resize',function(){moveInk();checkCatScroll();});
+window.addEventListener('resize',function(){moveInk();checkCatScroll();moveInk2();checkCatScroll2();});
 document.getElementById('waenc').href='https://wa.me/5531997970600?text='+encodeURIComponent('Oi! Vim pelo agendamento online e preciso de um encaixe 💛');
 carregar();
 </script>
