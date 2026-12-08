@@ -459,19 +459,24 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
     <div class="gal">
       <figure><img src="fotos/marrom.jpg" alt="Unhas em gel tom marrom" loading="lazy"></figure>
       <figure><img src="fotos/trab1.jpg" alt="Sobrancelha — antes e depois" loading="lazy"></figure>
+      <figure><img src="fotos/trab10.jpg" alt="Sobrancelha e cílios" loading="lazy"></figure>
       <figure><img src="fotos/trab4.jpg" alt="Micropigmentação labial — antes e depois" loading="lazy"></figure>
-      <figure><img src="fotos/lash.jpg" alt="Extensão de cílios" loading="lazy"></figure>
       <figure><img src="fotos/trab9.jpg" alt="Extensão de cílios — volume" loading="lazy"></figure>
-      <figure><img src="fotos/trab2.jpg" alt="Micropigmentação de sobrancelha" loading="lazy"></figure>
       <figure><img src="fotos/branca.jpg" alt="Unhas em gel branca" loading="lazy"></figure>
-      <figure><img src="fotos/trab7.jpg" alt="Sobrancelha e cílios" loading="lazy"></figure>
+      <figure><img src="fotos/trab2.jpg" alt="Micropigmentação de sobrancelha" loading="lazy"></figure>
+      <figure><img src="fotos/trab11.jpg" alt="Sobrancelha e cílios" loading="lazy"></figure>
       <figure><img src="fotos/trab6.jpg" alt="Micropigmentação labial" loading="lazy"></figure>
-      <figure><img src="fotos/brow.jpg" alt="Design de sobrancelha" loading="lazy"></figure>
-      <figure><img src="fotos/trab3.jpg" alt="Micropigmentação de sobrancelha" loading="lazy"></figure>
+      <figure><img src="fotos/trab12.jpg" alt="Micropigmentação de sobrancelha" loading="lazy"></figure>
       <figure><img src="fotos/nude.jpg" alt="Unhas em gel tom nude" loading="lazy"></figure>
+      <figure><img src="fotos/trab3.jpg" alt="Micropigmentação de sobrancelha" loading="lazy"></figure>
+      <figure><img src="fotos/trab13.jpg" alt="Micropigmentação de sobrancelha" loading="lazy"></figure>
       <figure><img src="fotos/trab5.jpg" alt="Sobrancelha — antes e depois" loading="lazy"></figure>
+      <figure><img src="fotos/trab14.jpg" alt="Micropigmentação labial" loading="lazy"></figure>
       <figure><img src="fotos/fachada.jpg" alt="Fachada do Alke Beauty Studio" loading="lazy"></figure>
+      <figure><img src="fotos/trab7.jpg" alt="Sobrancelha e cílios" loading="lazy"></figure>
+      <figure><img src="fotos/trab15.jpg" alt="Extensão de cílios" loading="lazy"></figure>
       <figure><img src="fotos/trab8.jpg" alt="Boas-vindas no studio" loading="lazy"></figure>
+      <figure><img src="fotos/trab16.jpg" alt="Micropigmentação de sobrancelha" loading="lazy"></figure>
     </div>
   </div>
 </section>
@@ -710,7 +715,7 @@ catsWrap.addEventListener('scroll',checkCatScroll);
   sl.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
   sl.addEventListener('touchend',function(e){
     if(sx==null)return; var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null;
-    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.4){
+    if(Math.abs(dx)>60 && Math.abs(dy)<34 && Math.abs(dx)>Math.abs(dy)*2){
       var nn=st.cat+(dx<0?1:-1);
       if(nn>=0 && nn<CATS.length){ st.cat=nn;
         catsWrap.querySelectorAll('.cattab').forEach(function(el,j){el.classList.toggle('on',j===nn);});
