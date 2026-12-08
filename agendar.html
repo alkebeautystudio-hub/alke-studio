@@ -127,7 +127,35 @@ section{position:relative;z-index:1}
 /* ======================================================
    AGENDAMENTO (motor real) — escopo .booking
    ====================================================== */
-.bookwrap{max-width:460px;margin:30px auto 0;position:relative;z-index:1}
+/* bloco CTA que abre o agendamento */
+.bookcta{margin:26px auto 0;max-width:470px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--r3);box-shadow:var(--shadow-hi);padding:26px 22px;text-align:center;position:relative;overflow:hidden}
+.bookcta::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.steps3{display:flex;align-items:flex-start;justify-content:center;gap:4px;margin:2px 0 22px}
+.steps3 .st{flex:0 1 110px;display:flex;flex-direction:column;align-items:center;gap:5px}
+.steps3 .st .n{font-family:var(--brand);font-weight:600;font-size:22px;color:var(--gold);line-height:1}
+.steps3 .st .l{font-family:var(--disp);font-weight:600;font-size:10px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);line-height:1.2}
+.steps3 .ar{align-self:center;color:var(--line2);font-size:18px;flex:0 0 auto;margin-top:-6px}
+.bookcta .hbtn{width:100%;max-width:320px;margin:0 auto}
+.bookcta .cta-note{margin-top:13px;font-size:12.5px;color:var(--muted);font-family:var(--brand);font-style:italic}
+
+/* modal/tela dedicada do agendamento */
+.bookmodal{position:fixed;inset:0;z-index:80;display:flex;align-items:flex-end;justify-content:center;background:rgba(26,21,15,.55);opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.bookmodal.open{opacity:1;visibility:visible;transition:opacity .3s}
+@media(min-width:620px){.bookmodal{align-items:center;padding:24px}}
+.bm-sheet{position:relative;width:100%;max-width:520px;max-height:94vh;display:flex;flex-direction:column;background:var(--bg);border-radius:22px 22px 0 0;box-shadow:0 -12px 50px rgba(26,21,15,.4);transform:translateY(100%);transition:transform .4s cubic-bezier(.16,1,.3,1);overflow:hidden}
+@media(min-width:620px){.bm-sheet{border-radius:22px;transform:translateY(20px) scale(.98);opacity:0;transition:transform .35s cubic-bezier(.16,1,.3,1),opacity .3s}}
+.bookmodal.open .bm-sheet{transform:none;opacity:1}
+.bm-top{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line);background:var(--surface);position:relative}
+.bm-top::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.bm-ttl{display:flex;flex-direction:column;gap:2px}
+.bm-ttl b{font-family:var(--brand);font-weight:600;font-size:19px;color:var(--ink);line-height:1}
+.bm-ttl span{font-family:var(--disp);font-weight:600;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold)}
+.bm-x{flex:0 0 auto;width:42px;height:42px;border:none;border-radius:12px;background:var(--surface2);color:var(--muted);font-size:25px;line-height:1;cursor:pointer;display:grid;place-items:center;transition:.15s}
+.bm-x:hover{background:var(--goldsoft);color:var(--ink)}
+.bm-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:22px 20px calc(26px + env(safe-area-inset-bottom,0px))}
+.booking{max-width:100%}
+body.modal-open{overflow:hidden}
+body.modal-open .wafloat,body.modal-open .bottomcta{opacity:0;visibility:hidden;transition:.2s}
 .booking{display:flex;flex-direction:column;align-items:stretch}
 .prog{display:flex;align-items:center;justify-content:center;margin:0 0 24px}
 .pstep{display:flex;flex-direction:column;align-items:center;gap:5px;width:84px;transition:.3s}
@@ -144,7 +172,8 @@ h2.title{font-family:var(--brand);font-weight:600;font-size:29px;line-height:1.0
 .titsub{color:var(--muted);font-size:13.5px;margin:7px 0 0;line-height:1.45}
 .divline{height:1px;background:linear-gradient(90deg,transparent,var(--line2),transparent);margin:18px 0}
 .s1head{font-family:var(--brand);font-weight:600;font-size:24px;letter-spacing:.2px;margin:0 2px 2px}
-.cattabs{position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:16px 0 8px;border-bottom:1px solid var(--line)}
+.cattabs{position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;margin:16px 0 8px;border-bottom:1px solid var(--line);touch-action:pan-x;overscroll-behavior-x:contain}
+#srvlist,#svcList{touch-action:pan-y}
 .cattabs::-webkit-scrollbar{display:none}
 .cattab{flex:0 0 auto;position:relative;background:none;border:none;cursor:pointer;padding:9px 16px 13px;font-family:var(--brand);font-weight:600;font-size:20px;line-height:1;color:var(--muted);letter-spacing:.2px;white-space:nowrap;transition:color .22s}
 .cattab:first-child{padding-left:2px}
@@ -335,13 +364,13 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
   <div class="wrapc">
     <a class="lg" href="#inicio"><img src="fotos/alke-logo.png" alt="Alke Beauty Studio"><span class="lgtx">ALKE BEAUTY</span></a>
     <nav class="navlinks">
-      <a href="#agendar">Serviços</a>
+      <a href="#servicos">Serviços</a>
       <a href="#trabalhos">Trabalhos</a>
       <a href="#avaliacoes">Avaliações</a>
       <a href="#local">Localização</a>
       <a href="#sobre">Sobre</a>
     </nav>
-    <a class="navcta" href="#agendar">Agendar online</a>
+    <a class="navcta bk-open" href="#servicos">Agendar online</a>
     <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -349,12 +378,12 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
   <button class="dx" id="dx" aria-label="Fechar">×</button>
-  <a href="#agendar">Serviços</a>
+  <a href="#servicos">Serviços</a>
   <a href="#trabalhos">Trabalhos</a>
   <a href="#avaliacoes">Avaliações</a>
   <a href="#local">Localização</a>
   <a href="#sobre">Sobre</a>
-  <a class="dcta" href="#agendar">Agendar online</a>
+  <a class="dcta bk-open" href="#servicos">Agendar online</a>
 </aside>
 
 <!-- ======= HERO ======= -->
@@ -365,7 +394,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
     <h1>Unhas, sobrancelhas e cílios no&nbsp;Santa&nbsp;Mônica</h1>
     <p class="sub">Unhas de gel, sobrancelha, micropigmentação e cílios, realçando a sua beleza natural, de terça a sábado.</p>
     <div class="cta">
-      <a class="hbtn" href="#agendar">Agendar online</a>
+      <a class="hbtn bk-open" href="#servicos">Agendar online</a>
       <span class="statuschip" id="heroStatus"><span class="dot"></span><span class="t">Horário de atendimento</span></span>
     </div>
     <div class="gbadge">
@@ -377,13 +406,27 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
 </section>
 
 <!-- ======= SERVIÇOS + AGENDAR (motor real) ======= -->
-<section class="sec alt" id="agendar">
+<!-- ======= NOSSOS SERVIÇOS (vitrine) ======= -->
+<section class="sec alt" id="servicos">
   <div class="wrapc">
-    <div class="eyebrow2">Serviços e agendamento</div>
-    <h2 class="sechead">Escolha o serviço e marque seu horário</h2>
-    <p class="secintro">Veja os serviços e valores, escolha um horário livre de verdade e pronto. Cai direto na nossa agenda e você recebe a confirmação no WhatsApp.</p>
+    <div class="eyebrow2">Nossos serviços</div>
+    <h2 class="sechead">O que a gente faz</h2>
+    <p class="secintro">Cílios, sobrancelhas, micropigmentação, unhas e mais. Deslize pra ver todos e toque num serviço pra agendar.</p>
+    <div class="scrollhint" id="svcHint">deslize pro lado pra ver todas as categorias →</div>
+    <div class="catwrap" id="svcWrap"><div class="cattabs" id="svcCats"><span class="catink" id="svcInk"></span></div></div>
+    <div id="svcList"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
+    <div style="text-align:center"><button class="hbtn bk-open" style="margin-top:24px;display:inline-flex">Agendar online</button></div>
+  </div>
+</section>
 
-    <div class="bookwrap">
+<!-- ======= MODAL AGENDAMENTO ======= -->
+<div class="bookmodal" id="bookmodal" hidden>
+  <div class="bm-sheet">
+    <div class="bm-top">
+      <div class="bm-ttl"><b>Agende online</b><span>Alke Beauty Studio</span></div>
+      <button class="bm-x" id="bmX" aria-label="Fechar">×</button>
+    </div>
+    <div class="bm-body" id="bmBody">
     <div class="booking">
       <div class="prog" id="prog">
         <div class="pstep on" data-p="1"><span class="pn">01</span><span class="pl">Serviço</span></div>
@@ -398,7 +441,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
         <div class="scrollhint" id="catshint">deslize pro lado pra ver todas as categorias →</div>
         <div class="catwrap" id="catwrap"><div class="cattabs" id="cats"><span class="catink" id="catink"></span></div></div>
         <div id="srvlist"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
-        <p class="catnote">Os preços podem variar conforme o tamanho e o estado natural. Toque no serviço pra ver os horários livres.</p>
+        <p class="catnote">Toque no serviço pra ver os horários livres.</p>
       </div>
 
       <div class="scene" id="s2">
@@ -444,11 +487,12 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
         </div>
         <div class="okm" style="text-align:center;margin:20px 0 -4px;font-size:12.5px">Quer marcar outro serviço? É só agendar de novo, que seu nome e número já ficam salvos.</div>
         <button class="btn ghost" id="voltar">Agendar outro serviço</button>
+        <button class="btn" id="sair" style="margin-top:12px">Sair</button>
       </div>
     </div>
     </div>
   </div>
-</section>
+</div>
 
 <!-- ======= TRABALHOS ======= -->
 <section class="sec" id="trabalhos">
@@ -558,11 +602,11 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
     </div>
     <div class="fcol">
       <b>Navegar</b>
-      <a href="#agendar">Serviços</a>
+      <a href="#servicos">Serviços</a>
       <a href="#trabalhos">Trabalhos</a>
       <a href="#avaliacoes">Avaliações</a>
       <a href="#local">Localização</a>
-      <a href="#agendar">Agendar online</a>
+      <a class="bk-open" href="#servicos">Agendar online</a>
     </div>
     <div class="fcol">
       <b>Atendimento</b>
@@ -582,7 +626,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
   <svg viewBox="0 0 24 24"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Zm5.76 14.19c-.24.67-1.42 1.3-1.95 1.34-.5.05-1.13.26-3.8-.8-3.2-1.29-5.25-4.56-5.41-4.77-.16-.21-1.3-1.73-1.3-3.3 0-1.57.82-2.34 1.11-2.66.29-.32.63-.4.84-.4.21 0 .42 0 .6.01.19.01.45-.07.7.54.24.6.83 2.07.9 2.22.07.15.12.32.02.53-.1.21-.15.34-.3.52-.15.18-.31.4-.45.54-.15.15-.3.31-.13.6.17.29.76 1.25 1.63 2.03 1.12.99 2.06 1.3 2.35 1.45.29.15.46.12.63-.07.17-.19.73-.85.93-1.14.2-.29.4-.24.67-.14.27.1 1.72.81 2.01.96.29.15.48.22.55.34.07.12.07.72-.17 1.39Z"/></svg>
 </a>
 
-<div class="bottomcta" id="bottomcta"><a href="#agendar">Agendar online</a></div>
+<div class="bottomcta" id="bottomcta"><a class="bk-open" href="#servicos">Agendar online</a></div>
 
 <script>
 /* ========= NAV / drawer ========= */
@@ -663,13 +707,63 @@ var RC=['#A8823A','#7A4A52','#6A7A4E','#8C6A3A','#9A6E55','#5E7284'];
   });
 })();
 
-/* ========= bottom cta: some quando o agendamento está na tela ========= */
+/* ========= modal do agendamento (tela dedicada) ========= */
+var bookmodal=document.getElementById('bookmodal'), bmBody=document.getElementById('bmBody');
+function openBooking(svc){
+  document.body.classList.add('modal-open');
+  bookmodal.hidden=false;
+  requestAnimationFrame(function(){ bookmodal.classList.add('open'); });
+  if(svc){ var ci=-1; CATS.forEach(function(c,i){ if(c.items.indexOf(svc)>=0) ci=i; }); if(ci>=0){ st.cat=ci; renderCats(); renderMenu(); } st.svc=svc; abrirHorarios(); }
+  else if(!st.svc){ go(1); }
+  if(bmBody) bmBody.scrollTop=0;
+}
+function closeBooking(){
+  bookmodal.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  if(typeof stopSlotPoll==='function') stopSlotPoll();
+  setTimeout(function(){ bookmodal.hidden=true; },340);
+}
+document.querySelectorAll('.bk-open').forEach(function(el){ el.addEventListener('click',function(e){ e.preventDefault(); openBooking(); }); });
+document.getElementById('bmX').addEventListener('click',closeBooking);
+bookmodal.addEventListener('click',function(e){ if(e.target===bookmodal) closeBooking(); });
+document.addEventListener('keydown',function(e){ if(e.key==='Escape' && bookmodal.classList.contains('open')) closeBooking(); });
+
+/* ========= vitrine inline "Nossos serviços" (só nomes, toque = abre modal) ========= */
+var svcCat=0, svcCatsWrap=document.getElementById('svcCats');
+function svcInkMove(){ var a=svcCatsWrap.querySelector('.cattab.on'); var ink=document.getElementById('svcInk'); if(a&&ink){ ink.style.left=a.offsetLeft+'px'; ink.style.width=a.offsetWidth+'px'; } }
+function svcScroll(){ var sc=svcCatsWrap,w=document.getElementById('svcWrap'),h=document.getElementById('svcHint'); if(!w)return; var over=sc.scrollWidth-sc.clientWidth>8,end=sc.scrollLeft>=(sc.scrollWidth-sc.clientWidth-8); w.classList.toggle('more',over&&!end); h.classList.toggle('show',over&&!end); }
+svcCatsWrap.addEventListener('scroll',svcScroll);
+function svcRenderItems(){
+  var box=document.getElementById('svcList'); var menu=document.createElement('div'); menu.className='menu';
+  var c=CATS[svcCat]; (c?c.items:[]).forEach(function(s){
+    var el=document.createElement('div');el.className='srv';
+    var nm=document.createElement('span');nm.className='srvn';nm.textContent=s.nome;el.appendChild(nm);
+    if(s.desconto_pct){ nm.insertAdjacentHTML('afterend','<span class="ofbadge">oferta</span>'); }
+    el.onclick=function(){ openBooking(s); };
+    menu.appendChild(el);
+  });
+  box.innerHTML=''; box.appendChild(menu);
+}
+function svcRenderTabs(){
+  svcCatsWrap.querySelectorAll('.cattab').forEach(function(e){e.remove();});
+  if(svcCat>=CATS.length)svcCat=0;
+  CATS.forEach(function(c,i){
+    var el=document.createElement('button');el.type='button';el.className='cattab'+(i===svcCat?' on':'');el.textContent=c.c;
+    el.onclick=function(){ svcCat=i; svcCatsWrap.querySelectorAll('.cattab').forEach(function(e,j){e.classList.toggle('on',j===i);}); svcInkMove(); svcRenderItems(); el.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); };
+    svcCatsWrap.appendChild(el);
+  });
+  svcInkMove(); svcRenderItems();
+  setTimeout(function(){svcInkMove();svcScroll();},150); setTimeout(function(){svcInkMove();svcScroll();},450);
+}
 (function(){
-  var bar=document.getElementById('bottomcta'); var ag=document.getElementById('agendar');
-  if('IntersectionObserver' in window){
-    new IntersectionObserver(function(e){ bar.classList.toggle('hide',e[0].isIntersecting); },{threshold:.12}).observe(ag);
-  }
+  var box=document.getElementById('svcList'); var sx=null,sy=null;
+  box.addEventListener('touchstart',function(e){sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+  box.addEventListener('touchend',function(e){
+    if(sx==null)return; var dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;sx=null;
+    if(Math.abs(dx)>60 && Math.abs(dy)<34 && Math.abs(dx)>Math.abs(dy)*2){ var nn=svcCat+(dx<0?1:-1); if(nn>=0&&nn<CATS.length){svcCat=nn;svcCatsWrap.querySelectorAll('.cattab').forEach(function(el,j){el.classList.toggle('on',j===nn);});var act=svcCatsWrap.querySelectorAll('.cattab')[nn];if(act)act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});svcInkMove();svcScroll();svcRenderItems();} }
+  },{passive:true});
 })();
+window.addEventListener('resize',function(){svcInkMove();svcScroll();});
 
 /* ====================================================================
    MOTOR DE AGENDAMENTO (real, conectado no sistema)
@@ -699,11 +793,11 @@ function dataLonga(ds){ var p=ds.split('-'); var d=new Date(Number(p[0]),Number(
 var CATS=[], st={cat:0,svc:null,dias:null,dia:0,date:null,time:null};
 
 function go(n){
-  var sc=document.querySelectorAll('#agendar .scene'); for(var i=0;i<sc.length;i++)sc[i].classList.remove('show');
+  var sc=document.querySelectorAll('#bmBody .scene'); for(var i=0;i<sc.length;i++)sc[i].classList.remove('show');
   document.getElementById('s'+n).classList.add('show');
   if(n!==2 && typeof stopSlotPoll==='function') stopSlotPoll();
   for(var k=1;k<=3;k++){ var d=document.querySelector('.pstep[data-p="'+k+'"]'); d.classList.remove('on','done'); if(k<n)d.classList.add('done'); if(k===n)d.classList.add('on'); }
-  var ag=document.getElementById('agendar'); var y=ag.getBoundingClientRect().top+window.pageYOffset-70; window.scrollTo({top:y,behavior:'smooth'});
+  if(bmBody) bmBody.scrollTop=0;
 }
 
 var catsWrap=document.getElementById('cats');
@@ -739,11 +833,8 @@ function renderMenu(){
   var wrap=document.getElementById('srvlist'); var menu=document.createElement('div'); menu.className='menu';
   (CATS[st.cat]?CATS[st.cat].items:[]).forEach(function(s){
     var el=document.createElement('div');el.className='srv';
-    el.innerHTML='<span class="srvn"></span><span class="leader"></span><span class="price"></span>';
-    el.querySelector('.srvn').textContent=s.nome;
-    var pel=el.querySelector('.price');
-    if(s.desconto_pct && s.preco!=null){ var np=Math.round(s.preco*(1-s.desconto_pct/100)*100)/100; pel.innerHTML='<s>'+fmtPreco(s.preco)+'</s>'+fmtPreco(np); el.querySelector('.srvn').insertAdjacentHTML('afterend','<span class="ofbadge">−'+s.desconto_pct+'%</span>'); }
-    else { pel.textContent=fmtPreco(s.preco); }
+    var nm=document.createElement('span');nm.className='srvn';nm.textContent=s.nome;el.appendChild(nm);
+    if(s.desconto_pct){ nm.insertAdjacentHTML('afterend','<span class="ofbadge">oferta</span>'); }
     el.onclick=function(){ st.svc=s; st.slot=null; abrirHorarios(); };
     menu.appendChild(el);
   });
@@ -766,7 +857,7 @@ async function carregar(){
     d.servicos.forEach(function(s){ var c=catOf(s.nome); (grupos[c]=grupos[c]||[]).push(s); });
     CATS=[];
     CAT_ORDER.forEach(function(c){ if(grupos[c]&&grupos[c].length){ grupos[c].sort(function(a,b){return a.nome.localeCompare(b.nome);}); CATS.push({c:c,items:grupos[c]}); } });
-    st.cat=0; renderCats(); renderMenu(); setSobreServ();
+    st.cat=0; renderCats(); renderMenu(); svcRenderTabs(); setSobreServ();
     setTimeout(function(){moveInk();checkCatScroll();},150); setTimeout(function(){moveInk();checkCatScroll();},450);
   }catch(e){ document.getElementById('srvlist').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; }
 }
@@ -856,6 +947,7 @@ bt.onclick=async function(){
 };
 document.getElementById('back3').onclick=function(){ document.getElementById('erro').hidden=true; go(2); };
 document.getElementById('voltar').onclick=function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; chk(); renderCats(); renderMenu(); go(1); };
+document.getElementById('sair').onclick=function(){ closeBooking(); setTimeout(function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; nome.value='';tel.value='';chk(); renderCats(); renderMenu(); go(1); },360); };
 window.addEventListener('resize',function(){moveInk();checkCatScroll();});
 document.getElementById('waenc').href='https://wa.me/5531997970600?text='+encodeURIComponent('Oi! Vim pelo agendamento online e preciso de um encaixe 💛');
 carregar();
