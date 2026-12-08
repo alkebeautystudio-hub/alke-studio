@@ -72,7 +72,7 @@ section{position:relative;z-index:1}
 
 /* ---------- hero ---------- */
 .hero{position:relative;overflow:hidden;color:#fff;isolation:isolate}
-.hero .bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center 12%}
+.hero .bg{position:absolute;inset:0;z-index:-2;background-size:cover;background-position:center 22%}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(180deg,rgba(32,26,19,.42),rgba(32,26,19,.5) 30%,rgba(26,21,15,.9) 70%,rgba(24,19,13,.94)),
   radial-gradient(130% 95% at 50% 2%,transparent 26%,rgba(24,19,13,.62))}
@@ -332,7 +332,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
   <div class="wrapc">
     <a class="lg" href="#inicio"><img src="fotos/alke-logo.png" alt="Alke Beauty Studio"><span class="lgtx">ALKE BEAUTY</span></a>
     <nav class="navlinks">
-      <a href="#servicos">Serviços</a>
+      <a href="#agendar">Serviços</a>
       <a href="#trabalhos">Trabalhos</a>
       <a href="#avaliacoes">Avaliações</a>
       <a href="#local">Localização</a>
@@ -346,7 +346,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
 <div class="scrim" id="scrim"></div>
 <aside class="drawer" id="drawer">
   <button class="dx" id="dx" aria-label="Fechar">×</button>
-  <a href="#servicos">Serviços</a>
+  <a href="#agendar">Serviços</a>
   <a href="#trabalhos">Trabalhos</a>
   <a href="#avaliacoes">Avaliações</a>
   <a href="#local">Localização</a>
@@ -360,7 +360,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
   <div class="wrapc">
     <div class="eyebrow">Alke Beauty Studio · Santa Mônica</div>
     <h1>Unhas, sobrancelhas e cílios no&nbsp;Santa&nbsp;Mônica</h1>
-    <p class="sub">Unhas de gel, sobrancelha, micropigmentação e cílios — realçando a sua beleza natural, de terça a sábado.</p>
+    <p class="sub">Unhas de gel, sobrancelha, micropigmentação e cílios, realçando a sua beleza natural, de terça a sábado.</p>
     <div class="cta">
       <a class="hbtn" href="#agendar">Agendar online</a>
       <span class="statuschip" id="heroStatus"><span class="dot"></span><span class="t">Horário de atendimento</span></span>
@@ -373,25 +373,12 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
   </div>
 </section>
 
-<!-- ======= SERVIÇOS ======= -->
-<section class="sec" id="servicos">
-  <div class="wrapc">
-    <div class="eyebrow2">Serviços</div>
-    <h2 class="sechead">O que a gente faz</h2>
-    <p class="secintro">Unhas, sobrancelhas, cílios e micropigmentação. Escolha o serviço e agende online — o horário livre aparece na hora.</p>
-    <div class="scrollhint" id="catHint2">deslize pro lado pra ver todas as categorias →</div>
-    <div class="catwrap" id="catwrap2"><div class="cattabs" id="catCats"><span class="catink" id="catInk2"></span></div></div>
-    <div class="catalogo" id="catItems"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
-    <p class="catnote">Os preços podem variar conforme o tamanho e o estado natural. Na dúvida, a gente te orienta no atendimento.</p>
-  </div>
-</section>
-
-<!-- ======= AGENDAR (motor real) ======= -->
+<!-- ======= SERVIÇOS + AGENDAR (motor real) ======= -->
 <section class="sec alt" id="agendar">
   <div class="wrapc">
-    <div class="eyebrow2">Agendamento online</div>
-    <h2 class="sechead">Marque o seu horário</h2>
-    <p class="secintro">Escolha o serviço e um horário livre de verdade. Cai direto na nossa agenda e você recebe a confirmação no WhatsApp.</p>
+    <div class="eyebrow2">Serviços e agendamento</div>
+    <h2 class="sechead">Escolha o serviço e marque seu horário</h2>
+    <p class="secintro">Veja os serviços e valores, escolha um horário livre de verdade e pronto. Cai direto na nossa agenda e você recebe a confirmação no WhatsApp.</p>
 
     <div class="bookwrap">
     <div class="booking">
@@ -408,6 +395,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
         <div class="scrollhint" id="catshint">deslize pro lado pra ver todas as categorias →</div>
         <div class="catwrap" id="catwrap"><div class="cattabs" id="cats"><span class="catink" id="catink"></span></div></div>
         <div id="srvlist"><div class="loading"><div class="spin"></div>Carregando serviços…</div></div>
+        <p class="catnote">Os preços podem variar conforme o tamanho e o estado natural. Toque no serviço pra ver os horários livres.</p>
       </div>
 
       <div class="scene" id="s2">
@@ -451,7 +439,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
             <div class="bub" id="bub1"></div>
           </div>
         </div>
-        <div class="okm" style="text-align:center;margin:20px 0 -4px;font-size:12.5px">Quer marcar outro serviço? É só agendar de novo — seu nome e número já ficam salvos.</div>
+        <div class="okm" style="text-align:center;margin:20px 0 -4px;font-size:12.5px">Quer marcar outro serviço? É só agendar de novo, que seu nome e número já ficam salvos.</div>
         <button class="btn ghost" id="voltar">Agendar outro serviço</button>
       </div>
     </div>
@@ -530,9 +518,9 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
     <h2 class="sechead">Sobre o studio</h2>
     <div class="sobre-grid">
       <div class="sobre-tx">
-        <p>O <strong>Alke Beauty Studio</strong> fica no Santa Mônica, em Belo Horizonte, e nasceu da parceria de duas amigas que montaram tudo com muito carinho pra receber as clientes.</p>
-        <p>A gente faz <strong>unhas de gel, sobrancelha, micropigmentação e cílios</strong> — incluindo técnica no fio, efeito e volume sirena. A ideia é simples: realçar a sua beleza natural, com autocuidado, beleza e autoestima.</p>
-        <p>As clientes contam o resto: <strong>ambiente aconchegante</strong>, atendimento atencioso e trabalho impecável — a Aléxia nas unhas e a Kethellyn nas sobrancelhas. É nota <strong>5,0</strong> no Google.</p>
+        <p>O <strong>Alke Beauty Studio</strong> fica no Santa Mônica, em Belo Horizonte. Nasceu da parceria de duas amigas, que montaram o espaço com muito carinho pra receber bem cada cliente.</p>
+        <p>Aqui a gente faz <strong id="sobreServ">unhas em gel, sobrancelhas, micropigmentação, cílios e manicure &amp; pedicure</strong>. A ideia é simples: realçar a sua beleza natural e te deixar ainda mais confiante.</p>
+        <p>As clientes contam o resto: <strong>ambiente aconchegante</strong>, atendimento atencioso e trabalho impecável. É nota <strong>5,0</strong> no Google.</p>
         <div class="sobre-stats">
           <div class="sstat"><div class="n">5,0</div><div class="l">nota no Google</div></div>
           <div class="sstat"><div class="n">Ter–Sáb</div><div class="l">dias de atendimento</div></div>
@@ -553,7 +541,7 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
     </div>
     <div class="fcol">
       <b>Navegar</b>
-      <a href="#servicos">Serviços</a>
+      <a href="#agendar">Serviços</a>
       <a href="#trabalhos">Trabalhos</a>
       <a href="#avaliacoes">Avaliações</a>
       <a href="#local">Localização</a>
@@ -745,64 +733,25 @@ function renderMenu(){
   wrap.innerHTML=''; wrap.appendChild(menu);
 }
 
-/* catálogo da seção Serviços — abas de categoria lado a lado (mesmos dados) */
-var catTab=0;
-var catCatsWrap=document.getElementById('catCats');
-function moveInk2(){ var a=catCatsWrap.querySelector('.cattab.on'); var ink=document.getElementById('catInk2'); if(a&&ink){ ink.style.left=a.offsetLeft+'px'; ink.style.width=a.offsetWidth+'px'; } }
-function checkCatScroll2(){ var sc=catCatsWrap, wrap=document.getElementById('catwrap2'), hint=document.getElementById('catHint2'); if(!wrap)return; var over=sc.scrollWidth-sc.clientWidth>8; var atEnd=sc.scrollLeft>=(sc.scrollWidth-sc.clientWidth-8); wrap.classList.toggle('more',over&&!atEnd); hint.classList.toggle('show',over&&!atEnd); }
-catCatsWrap.addEventListener('scroll',checkCatScroll2);
-(function(){
-  var box=document.getElementById('catItems'); var sx=null,sy=null;
-  box.addEventListener('touchstart',function(e){ sx=e.touches[0].clientX; sy=e.touches[0].clientY; },{passive:true});
-  box.addEventListener('touchend',function(e){
-    if(sx==null)return; var dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy; sx=null;
-    if(Math.abs(dx)>55 && Math.abs(dx)>Math.abs(dy)*1.4){ var nn=catTab+(dx<0?1:-1); if(nn>=0 && nn<CATS.length){ catTab=nn; catCatsWrap.querySelectorAll('.cattab').forEach(function(el,j){el.classList.toggle('on',j===nn);}); var act=catCatsWrap.querySelectorAll('.cattab')[nn]; if(act)act.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); moveInk2(); checkCatScroll2(); renderCatItems(); } }
-  },{passive:true});
-})();
-function renderCatItems(){
-  var box=document.getElementById('catItems'); box.innerHTML='';
-  var c=CATS[catTab]; if(!c) return;
-  c.items.forEach(function(s){
-    var it=document.createElement('div'); it.className='citem';
-    var main=document.createElement('div'); main.className='ci-main';
-    var nm=document.createElement('div'); nm.className='ci-n'; nm.textContent=s.nome;
-    if(s.desconto_pct){ nm.insertAdjacentHTML('beforeend','<span class="ofbadge">−'+s.desconto_pct+'%</span>'); }
-    main.appendChild(nm);
-    var dur=fmtDur(s.tempo_min); if(dur){ var dd=document.createElement('div'); dd.className='ci-d'; dd.textContent=dur; main.appendChild(dd); }
-    var lead=document.createElement('div'); lead.className='ci-lead';
-    var p=document.createElement('div'); p.className='ci-p';
-    if(s.desconto_pct && s.preco!=null){ var np=Math.round(s.preco*(1-s.desconto_pct/100)*100)/100; p.innerHTML='<s>'+fmtPreco(s.preco)+'</s>'+fmtPreco(np); }
-    else { p.textContent=fmtPreco(s.preco); }
-    it.appendChild(main); it.appendChild(lead); it.appendChild(p);
-    it.style.cursor='pointer';
-    it.onclick=function(){ st.svc=s; st.cat=catTab; renderCats(); renderMenu(); abrirHorarios(); };
-    box.appendChild(it);
-  });
-}
-function renderCatalogo(){
-  catCatsWrap.querySelectorAll('.cattab').forEach(function(e){e.remove();});
-  if(catTab>=CATS.length) catTab=0;
-  CATS.forEach(function(c,i){
-    var el=document.createElement('button');el.type='button';el.className='cattab'+(i===catTab?' on':'');
-    el.textContent=c.c;
-    el.onclick=function(){ catTab=i; catCatsWrap.querySelectorAll('.cattab').forEach(function(e,j){e.classList.toggle('on',j===i);}); moveInk2(); renderCatItems(); el.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'}); };
-    catCatsWrap.appendChild(el);
-  });
-  moveInk2(); renderCatItems();
-  setTimeout(function(){moveInk2();checkCatScroll2();},150); setTimeout(function(){moveInk2();checkCatScroll2();},450);
+/* texto do "Sobre" lista os serviços reais do sistema (categorias carregadas) */
+function setSobreServ(){
+  var el=document.getElementById('sobreServ'); if(!el||!CATS.length) return;
+  var ns=CATS.map(function(c){return c.c;}).filter(function(n){return n!=='Outros';}).map(function(n){return n.toLowerCase();});
+  if(!ns.length) return;
+  el.textContent = ns.length>1 ? ns.slice(0,-1).join(', ')+' e '+ns[ns.length-1] : ns[0];
 }
 
 async function carregar(){
   try{
     var d=await api('dados');
-    if(!d.ok||!d.servicos||!d.servicos.length){ document.getElementById('srvlist').innerHTML='<div class="empty">Não consegui carregar os serviços agora. Tente de novo em instantes.</div>'; document.getElementById('catItems').innerHTML='<div class="empty">Não consegui carregar os serviços agora.</div>'; return; }
+    if(!d.ok||!d.servicos||!d.servicos.length){ document.getElementById('srvlist').innerHTML='<div class="empty">Não consegui carregar os serviços agora. Tente de novo em instantes.</div>'; return; }
     var grupos={};
     d.servicos.forEach(function(s){ var c=catOf(s.nome); (grupos[c]=grupos[c]||[]).push(s); });
     CATS=[];
     CAT_ORDER.forEach(function(c){ if(grupos[c]&&grupos[c].length){ grupos[c].sort(function(a,b){return a.nome.localeCompare(b.nome);}); CATS.push({c:c,items:grupos[c]}); } });
-    st.cat=0; renderCats(); renderMenu(); renderCatalogo();
+    st.cat=0; renderCats(); renderMenu(); setSobreServ();
     setTimeout(function(){moveInk();checkCatScroll();},150); setTimeout(function(){moveInk();checkCatScroll();},450);
-  }catch(e){ document.getElementById('srvlist').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; document.getElementById('catItems').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; }
+  }catch(e){ document.getElementById('srvlist').innerHTML='<div class="empty">Sem conexão. Tente de novo.</div>'; }
 }
 
 async function abrirHorarios(){
@@ -890,7 +839,7 @@ bt.onclick=async function(){
 };
 document.getElementById('back3').onclick=function(){ document.getElementById('erro').hidden=true; go(2); };
 document.getElementById('voltar').onclick=function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; chk(); renderCats(); renderMenu(); go(1); };
-window.addEventListener('resize',function(){moveInk();checkCatScroll();moveInk2();checkCatScroll2();});
+window.addEventListener('resize',function(){moveInk();checkCatScroll();});
 document.getElementById('waenc').href='https://wa.me/5531997970600?text='+encodeURIComponent('Oi! Vim pelo agendamento online e preciso de um encaixe 💛');
 carregar();
 </script>
