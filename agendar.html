@@ -451,7 +451,8 @@ label.fl{font-family:var(--disp);font-size:11px;font-weight:600;color:var(--mute
             <div class="bub" id="bub1"></div>
           </div>
         </div>
-        <button class="btn ghost" id="voltar">Fazer outro agendamento</button>
+        <div class="okm" style="text-align:center;margin:20px 0 -4px;font-size:12.5px">Quer marcar outro serviço? É só agendar de novo — seu nome e número já ficam salvos.</div>
+        <button class="btn ghost" id="voltar">Agendar outro serviço</button>
       </div>
     </div>
     </div>
@@ -888,7 +889,7 @@ bt.onclick=async function(){
   }catch(err){ var e2=document.getElementById('erro'); e2.textContent='Sem conexão. Tente de novo.'; e2.hidden=false; bt.disabled=false; bt.textContent=prev; }
 };
 document.getElementById('back3').onclick=function(){ document.getElementById('erro').hidden=true; go(2); };
-document.getElementById('voltar').onclick=function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; nome.value='';tel.value='';chk(); renderCats(); renderMenu(); go(1); };
+document.getElementById('voltar').onclick=function(){ st={cat:0,svc:null,dias:null,dia:0,date:null,time:null}; chk(); renderCats(); renderMenu(); go(1); };
 window.addEventListener('resize',function(){moveInk();checkCatScroll();moveInk2();checkCatScroll2();});
 document.getElementById('waenc').href='https://wa.me/5531997970600?text='+encodeURIComponent('Oi! Vim pelo agendamento online e preciso de um encaixe 💛');
 carregar();
