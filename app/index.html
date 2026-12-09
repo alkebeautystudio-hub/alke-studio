@@ -2369,15 +2369,15 @@ function openBloqueio(ag,prefill){
   const m=EL('div','modal'); m.appendChild(EL('h3',null,isEdit?'Horário travado':'🔒 Travar horário'));
   m.appendChild(Object.assign(EL('p','muted'),{style:'margin:-4px 0 10px;font-size:13px',textContent:'Bloqueia o horário de uma profissional pra compromisso pessoal. Ninguém consegue marcar cliente nesse horário.'}));
   const proOpts=S.pros.filter(p=>p.presta_servico!==false).map(p=>[p.id,p.nome]);
-  const defPro = ag?ag.profissional_id : (prefill.profissional_id || (isAdmin()?'':S.me.id));
-  const pro=sel(proOpts, defPro, '— profissional —'); if(!isAdmin()){pro.value=S.me.id;pro.disabled=true;}
-  const data=inp('date', ag?ag.inicio.slice(0,10):(prefill.data||S.agDay));
+  const defPro = ag?ag.profissional_id : (prefill.profissional_id || ((isAdmin()||isSocia())?'':S.me.id));
+  const pro=sel(proOpts, defPro, '— profissional —'); if(!isAdmin()&&!isSocia()){pro.value=S.me.id;pro.disabled=true;}
+  const data=inp('date', ag?ag.inicio.slice(0,10):(prefill.data||S.agDay)); const dataFim=inp('date', ag?ag.fim.slice(0,10):(prefill.data||S.agDay));
   const hi=inp('time', ag?hhmm(new Date(ag.inicio)):(prefill.hora||'09:00'));
   const hf=inp('time', ag?hhmm(new Date(ag.fim)):(prefill.horaFim||'10:00'));
   const motivo=inp('text', ag?(ag.obs||''):'', 'Ex: médico, reunião, folga');
   m.appendChild(field('Profissional',pro));
-  m.appendChild(field('Data',data));
-  const two=EL('div','two'); two.appendChild(field('Início',hi)); two.appendChild(field('Fim',hf)); m.appendChild(two);
+  const twoD=EL('div','two'); twoD.appendChild(field('De (dia)',data)); twoD.appendChild(field('Até (dia)',dataFim)); m.appendChild(twoD);
+  const two=EL('div','two'); two.appendChild(field('Hora início',hi)); two.appendChild(field('Hora fim',hf)); m.appendChild(two);
   m.appendChild(field('Motivo',motivo));
   const warn=EL('div'); warn.style.cssText='font-size:13px;margin:4px 0';
   m.appendChild(warn);
@@ -2387,7 +2387,7 @@ function openBloqueio(ag,prefill){
   const save=EL('button','btn','Travar');
   save.onclick=async()=>{
     const proId=pro.value; if(!proId){warn.textContent='Escolha a profissional.';warn.style.color='var(--alert)';return;}
-    const inicio=new Date(data.value+'T'+hi.value+':00'), fim=new Date(data.value+'T'+hf.value+':00');
+    const inicio=new Date(data.value+'T'+hi.value+':00'), fim=new Date((dataFim.value||data.value)+'T'+hf.value+':00');
     if(fim<=inicio){warn.textContent='O horário de fim tem que ser depois do início.';warn.style.color='var(--alert)';return;}
     save.textContent='Salvando…';
     const row={profissional_id:proId,inicio:inicio.toISOString(),fim:fim.toISOString(),bloqueio:true,obs:motivo.value.trim()||'Bloqueado',status:'marcado',cliente_nome:null,cliente_telefone:null,servico_id:null};
@@ -3531,6 +3531,12 @@ function openEditarProfissional(p){
   };
   papel.onchange=buildExtra; buildExtra(); m.appendChild(extra);
   // ===== ACESSO (login) =====
+  const almIni=inp('time', p.almoco_inicio||''); const almFim=inp('time', p.almoco_fim||'');
+  const almBox=EL('div'); almBox.style.cssText='margin-top:16px;padding-top:14px;border-top:1px solid var(--line)';
+  almBox.appendChild(Object.assign(EL('div','eyebrow'),{textContent:'Almoço (trava todo dia, menos sábado)',style:'display:block;margin-bottom:9px'}));
+  const twoAlm=EL('div','two'); twoAlm.appendChild(field('Início',almIni)); twoAlm.appendChild(field('Fim',almFim)); almBox.appendChild(twoAlm);
+  almBox.appendChild(Object.assign(EL('div','muted'),{textContent:'Deixe vazio pra não ter almoço. Não mexe em agendamentos já feitos.',style:'font-size:12px;margin-top:5px'}));
+  m.appendChild(almBox);
   const acc=EL('div');acc.style.cssText='margin-top:16px;padding-top:14px;border-top:1px solid var(--line)';
   acc.appendChild(Object.assign(EL('div','eyebrow'),{textContent:'Acesso',style:'display:block;margin-bottom:9px'}));
   const emInp=document.createElement('input');emInp.type='email';emInp.value=p.email||'';emInp.placeholder='email@gmail.com';
@@ -3556,7 +3562,8 @@ function openEditarProfissional(p){
   const cancel=EL('button','btn ghost','Cancelar');cancel.onclick=()=>ov.remove();
   const save=EL('button','btn','Salvar');
   save.onclick=async()=>{ save.textContent='Salvando…';
-    const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',atendente:papel.value==='atendente',telefone:telInp.value.trim()||null,nascimento:nascISO,email:emInp.value.trim()||null};
+    const _almOk = almIni.value && almFim.value && almFim.value>almIni.value;
+    const upd={nome:nm.value.trim()||p.nome,cor:cor.value,admin:papel.value==='admin',socia:papel.value==='socia',atendente:papel.value==='atendente',telefone:telInp.value.trim()||null,nascimento:nascISO,email:emInp.value.trim()||null,almoco_inicio:_almOk?almIni.value:null,almoco_fim:_almOk?almFim.value:null};
     if(papel.value==='atendente') upd.presta_servico=false;
     if(papel.value==='prof'){ upd.percentual=Number(pctInp.value)||0; upd.salario_fixo=Number(salInp.value)||0; upd.material_studio=matChk.checked; upd.noite_socias=noiteChk.checked; upd.permissoes=permState; }
     try{ await sb.from('profissionais').update(upd).eq('id',p.id); }catch(e){ alert('Não consegui salvar.'); save.textContent='Salvar'; return; }
