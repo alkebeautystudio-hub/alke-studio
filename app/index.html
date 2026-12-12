@@ -2069,7 +2069,7 @@ function openPendencias(){
       const top=EL('div'); top.style.cssText='display:flex;gap:11px;align-items:flex-start';
       const tc=EL('div'); tc.style.cssText='flex:0 0 auto;width:52px';
       const th=EL('div'); th.style.cssText='font-weight:700;font-size:15px'; th.textContent=hhmm(new Date(a.inicio));
-      const td=EL('div','muted'); td.style.cssText='font-size:11px;margin-top:1px'; td.textContent=brDate(a.inicio,{day:'2-digit',month:'2-digit'});
+      const td=EL('div','muted'); td.style.cssText='font-size:11px;margin-top:1px'; td.textContent=new Date(a.inicio).toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'});
       tc.appendChild(th); tc.appendChild(td);
       const inf=EL('div'); inf.style.cssText='flex:1;min-width:0';
       const cli=EL('div'); cli.style.cssText='font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; cli.textContent=nome;
