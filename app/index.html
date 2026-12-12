@@ -559,7 +559,7 @@ const statusLabel=s=>s==='realizado'?'realizado':s==='faltou'?'faltou':s==='canc
 const PEND_DIAS_MAX=60; // teto de segurança: ignora pendência mais velha que isso
 function pendentesSemMarcar(){
   const now=Date.now(), lim=now-PEND_DIAS_MAX*864e5;
-  const base=(S.agendamentos||[]).filter(a=>{ if(a.status!=='marcado'||!a.inicio) return false; const t=new Date(a.inicio).getTime(); return t<now && t>=lim; });
+  const base=(S.agendamentos||[]).filter(a=>{ if(a.status!=='marcado'||a.bloqueio||!a.inicio) return false; const t=new Date(a.inicio).getTime(); return t<now && t>=lim; });
   let r;
   if(isAdmin()||isSocia()) r=base;
   else if(permOf(S.me,'agenda_todas')) r=base.filter(a=>a.profissional_id===S.me.id);
