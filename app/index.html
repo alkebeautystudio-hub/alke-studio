@@ -2080,6 +2080,10 @@ function openPendencias(){
       const ok=EL('button','qb ok','✓ Realizou'); ok.style.flex='1'; ok.onclick=()=>{ ok.disabled=true; marcarPend(a,'realizado'); };
       const no=EL('button','qb no','✕ Faltou'); no.style.flex='1'; no.onclick=()=>{ no.disabled=true; marcarPend(a,'faltou'); };
       qa.appendChild(ok); qa.appendChild(no); row.appendChild(qa);
+      const qa2=EL('div'); qa2.style.cssText='display:flex;gap:8px;margin-top:8px';
+      const rem=EL('button','qb','📅 Remarcar'); rem.style.flex='1'; rem.onclick=()=>{ ov.remove(); openAgendamento(a,{}); };
+      const des=EL('button','qb','⊘ Desmarcar'); des.style.flex='1'; des.onclick=()=>{ ov.remove(); desmarcarServico(a.id,a.lead_id); };
+      qa2.appendChild(rem); qa2.appendChild(des); row.appendChild(qa2);
       body.appendChild(row);
     });
   }
