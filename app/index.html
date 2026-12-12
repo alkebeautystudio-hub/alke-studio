@@ -217,6 +217,7 @@ body.scroll-locked{overflow:hidden}
   .botnav button.on::before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);width:26px;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
   .botnav button svg{width:23px;height:23px;display:block}
   .botnav .dot{position:absolute;top:5px;left:calc(50% + 6px);width:8px;height:8px;border-radius:50%;background:var(--win);border:1.5px solid var(--surface)}
+  .botnav .num{position:absolute;top:3px;left:calc(50% + 4px);min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--alert);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;border:1.5px solid var(--surface);line-height:1;box-sizing:border-box}
   .content{padding-bottom:72px!important}
   .mtop{position:sticky;top:0;z-index:40}
 }
@@ -553,6 +554,18 @@ const servicosDoLead=id=>S.agendamentos.filter(a=>a.lead_id===id && a.status!=='
 const valorAt=a=>{const p=S.precos[a.servico_id];if(!p)return null;const base=(a.preco_fechado!=null?Number(a.preco_fechado):Number(p.preco));return base-(Number(a.desconto)||0)+(Number(a.acrescimo)||0);};
 const custoAt=a=>{const p=S.precos[a.servico_id];return p?Number(p.custo):0};
 const statusLabel=s=>s==='realizado'?'realizado':s==='faltou'?'faltou':s==='cancelado'?'cancelado':'agendado';
+// PENDÊNCIAS: atendimentos que já passaram do horário e seguem como 'marcado' (ninguém marcou Realizou/Faltou).
+// Quem vê: admin/sócia = TODAS; profissional com acesso amplo de agenda (agenda_todas) = só as DELA; demais (ex: só-ver) = nenhuma (vai pras sócias).
+const PEND_DIAS_MAX=60; // teto de segurança: ignora pendência mais velha que isso
+function pendentesSemMarcar(){
+  const now=Date.now(), lim=now-PEND_DIAS_MAX*864e5;
+  const base=(S.agendamentos||[]).filter(a=>{ if(a.status!=='marcado'||!a.inicio) return false; const t=new Date(a.inicio).getTime(); return t<now && t>=lim; });
+  let r;
+  if(isAdmin()||isSocia()) r=base;
+  else if(permOf(S.me,'agenda_todas')) r=base.filter(a=>a.profissional_id===S.me.id);
+  else r=[];
+  return r.sort((a,b)=>new Date(a.inicio)-new Date(b.inicio));
+}
 
 // ---------- SHELL ----------
 function openDrawer(){document.querySelector('.side')?.classList.add('open');document.getElementById('drawov')?.classList.add('on')}
@@ -665,6 +678,7 @@ function renderShell(){
       .filter(([k])=> canTab(k));
     main.forEach(([k,l,ic])=>{ const b=EL('button',S.tab===k?'on':''); b.innerHTML=ic+'<span>'+l+'</span>';
       if(k==='conversas' && (S.conversas||[]).some(c=>c.nao_lidas>0)) b.insertAdjacentHTML('beforeend','<span class="dot"></span>');
+      if(k==='agenda'){ const _np=pendentesSemMarcar().length; if(_np>0) b.insertAdjacentHTML('beforeend','<span class="num">'+(_np>99?'99+':_np)+'</span>'); }
       b.onclick=()=>{S.tab=k;closeDrawer();renderShell();render()}; bot.appendChild(b); });
     const more=EL('button',''); more.innerHTML=ICON.more+'<span>Mais</span>'; more.onclick=openDrawer; bot.appendChild(more);
   }
@@ -1951,6 +1965,7 @@ const mondayOf=d=>{const x=new Date(d+'T00:00:00');const wd=(x.getDay()+6)%7;x.s
 const brDate=(d,opt)=>new Date(d+'T00:00:00').toLocaleDateString('pt-BR',opt);
 function viewAgenda(){
   const w=EL('div'); w.appendChild(pageHead('Agenda'));
+  { const _pend=pendentesSemMarcar(); if(_pend.length) w.appendChild(tarjaPendencias(_pend.length)); }
   const sem=S.agView==='semana'; const mes=S.agView==='mes';
   // LINHA 1 (ações): Dia/Semana/Mês + Travar + Agendar — ficam ACIMA, sobrando espaço pra agenda
   const barTop=EL('div','row'); barTop.style.cssText='gap:8px;margin-top:6px;flex-wrap:wrap;align-items:center';
@@ -2010,6 +2025,65 @@ function viewAgenda(){
   w.appendChild(mes?agMonth(prosView):(sem?agWeek(prosView):agDay(prosView)));
   w.appendChild(Object.assign(EL('p','hint'),{style:'margin-top:8px',textContent: mes?'Toque num dia pra ver os horários dele aqui embaixo.':'Toque num horário vazio pra agendar. O sistema avisa se cair em cima de outra cliente.'}));
   return w;
+}
+// ---- TARJA de pendências (topo da Agenda) ----
+function tarjaPendencias(n){
+  const t=EL('div'); t.className='pendtarja';
+  t.style.cssText='margin-top:12px;display:flex;align-items:center;gap:12px;cursor:pointer;background:color-mix(in srgb,var(--alert) 12%,var(--surface));border:1px solid color-mix(in srgb,var(--alert) 30%,var(--line));border-left:4px solid var(--alert);border-radius:14px;padding:12px 14px;box-shadow:0 5px 16px color-mix(in srgb,var(--alert) 16%,transparent)';
+  const ic=EL('div'); ic.style.cssText='width:38px;height:38px;border-radius:11px;background:var(--alert);display:flex;align-items:center;justify-content:center;flex:0 0 auto;color:#fff';
+  ic.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2a6 6 0 0 0-6 6v3.5L4.3 15c-.5.9.1 2 1.1 2h13.2c1 0 1.6-1.1 1.1-2L18 11.5V8a6 6 0 0 0-6-6zm0 20a2.8 2.8 0 0 0 2.7-2H9.3A2.8 2.8 0 0 0 12 22z"/></svg>';
+  const tx=EL('div'); tx.style.cssText='flex:1;min-width:0';
+  const tt=EL('div'); tt.style.cssText='font-weight:700;font-size:15px;color:var(--alert);line-height:1.15'; tt.textContent=n+(n>1?' atendimentos sem marcar':' atendimento sem marcar');
+  const ds=EL('div'); ds.style.cssText='font-size:12.5px;color:color-mix(in srgb,var(--alert) 72%,var(--ink));margin-top:2px'; ds.textContent='Toque para marcar Realizou ou Faltou';
+  tx.appendChild(tt); tx.appendChild(ds);
+  const ch=EL('div'); ch.style.cssText='color:var(--alert);font-size:22px;font-weight:600;opacity:.65;flex:0 0 auto'; ch.textContent='›';
+  t.appendChild(ic); t.appendChild(tx); t.appendChild(ch);
+  t.onclick=openPendencias;
+  return t;
+}
+function openPendencias(){
+  const m=EL('div','modal');
+  const hd=EL('div'); hd.style.cssText='display:flex;align-items:center;justify-content:space-between;gap:10px';
+  hd.appendChild(EL('h3',null,'Sem marcar'));
+  const xb=EL('button','btn ghost sm','✕'); xb.onclick=()=>ov.remove(); hd.appendChild(xb);
+  m.appendChild(hd);
+  m.appendChild(Object.assign(EL('p','muted'),{style:'font-size:13px;margin-top:2px',textContent:'Já passaram do horário e seguem sem marcar. Marque Realizou ou Faltou.'}));
+  const body=EL('div'); m.appendChild(body);
+  const ov=overlay(m);
+  async function marcarPend(a,status){
+    if(status==='realizado' && !a.servico_id){ ov.remove(); marcarServico(a.id,'realizado',a.lead_id,false); return; }
+    await sb.from('agendamentos').update({status,realizado_em:status==='realizado'?new Date().toISOString():null}).eq('id',a.id);
+    if(a.lead_id){ try{ await recomputeEtapa(a.lead_id); }catch(_){} }
+    await loadAll();
+    try{ render(); renderShell(); }catch(_){}
+    renderList();
+  }
+  function renderList(){
+    const list=pendentesSemMarcar(); body.innerHTML='';
+    if(!list.length){ ov.remove(); return; }
+    list.forEach(a=>{
+      const sv=servById(a.servico_id), pro=proById(a.profissional_id);
+      const l=(S.leads||[]).find(x=>x.id===a.lead_id)||{};
+      const nome=a.cliente_nome||l.nome||'Cliente';
+      const row=EL('div'); row.style.cssText='border:1px solid color-mix(in srgb,var(--alert) 22%,var(--line));background:color-mix(in srgb,var(--alert) 6%,var(--surface));border-radius:14px;padding:12px 14px;margin-top:10px';
+      const top=EL('div'); top.style.cssText='display:flex;gap:11px;align-items:flex-start';
+      const tc=EL('div'); tc.style.cssText='flex:0 0 auto;width:52px';
+      const th=EL('div'); th.style.cssText='font-weight:700;font-size:15px'; th.textContent=hhmm(new Date(a.inicio));
+      const td=EL('div','muted'); td.style.cssText='font-size:11px;margin-top:1px'; td.textContent=brDate(a.inicio,{day:'2-digit',month:'2-digit'});
+      tc.appendChild(th); tc.appendChild(td);
+      const inf=EL('div'); inf.style.cssText='flex:1;min-width:0';
+      const cli=EL('div'); cli.style.cssText='font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; cli.textContent=nome;
+      const svc=EL('div','muted'); svc.style.cssText='font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'; svc.textContent=[sv.nome||'A definir',pro.nome].filter(Boolean).join(' · ');
+      inf.appendChild(cli); inf.appendChild(svc);
+      top.appendChild(tc); top.appendChild(inf); row.appendChild(top);
+      const qa=EL('div'); qa.style.cssText='display:flex;gap:8px;margin-top:10px';
+      const ok=EL('button','qb ok','✓ Realizou'); ok.style.flex='1'; ok.onclick=()=>{ ok.disabled=true; marcarPend(a,'realizado'); };
+      const no=EL('button','qb no','✕ Faltou'); no.style.flex='1'; no.onclick=()=>{ no.disabled=true; marcarPend(a,'faltou'); };
+      qa.appendChild(ok); qa.appendChild(no); row.appendChild(qa);
+      body.appendChild(row);
+    });
+  }
+  renderList();
 }
 const MSGS_CONFIRMA_DEFAULT=[
   'Oi! Passando pra confirmar seu horário de amanhã [horarios]. Tá tudo certo? 💛',
