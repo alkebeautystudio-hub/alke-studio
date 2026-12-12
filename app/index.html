@@ -684,6 +684,13 @@ function renderShell(){
   }
 }
 function stopAlkeAudio(){ try{ if(window._alkeAudio){window._alkeAudio.el.pause();if(window._alkeAudio.reset)window._alkeAudio.reset();window._alkeAudio=null;} }catch(_){} }
+// encolhe números grandes só quando NÃO cabem no card (mantém grande quando cabe) — evita valor vazando a borda
+function fitNumbers(scope){ try{
+  const els=(scope||document).querySelectorAll('.tile .v, .kt-n, .fitnum');
+  els.forEach(el=>{ el.style.whiteSpace='nowrap'; el.style.fontSize=''; let size=parseFloat(getComputedStyle(el).fontSize)||20; let g=0;
+    while(el.scrollWidth>el.clientWidth+1 && size>12 && g<80){ size-=0.5; el.style.fontSize=size+'px'; g++; } });
+}catch(_){} }
+try{ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>{try{fitNumbers()}catch(_){}}); }catch(_){}
 function render(){
   stopAlkeAudio();
   const v=document.getElementById('view'); v.innerHTML='';
@@ -700,6 +707,7 @@ function render(){
   else if(S.tab==='painel') v.appendChild(viewPainel());
   else if(S.tab==='meta') v.appendChild(viewMeta());
   else if(S.tab==='equipe') v.appendChild(viewEquipe());
+  requestAnimationFrame(()=>fitNumbers(v));
 }
 function pageHead(title,sub){
   const t=EL('div','topbar'); const h=EL('div');
@@ -1420,7 +1428,7 @@ function viewFinanceiro(){
     const sp=EL('div','panel caixa');
     const ban=EL('div');ban.style.cssText='padding:15px 18px;border-radius:14px;text-align:center;background:'+(pos?'color-mix(in srgb,var(--win) 15%,var(--surface))':'color-mix(in srgb,var(--alert) 15%,var(--surface))')+';border:1px solid '+(pos?'color-mix(in srgb,var(--win) 40%,transparent)':'color-mix(in srgb,var(--alert) 40%,transparent)');
     ban.appendChild(Object.assign(EL('div'),{textContent:'✅ LUCRO DO MÊS (limpo)',style:'font-size:13px;font-weight:800;letter-spacing:.3px;color:var(--win)'}));
-    ban.appendChild(Object.assign(EL('div','serif'),{textContent:fmt(cx.lucro),style:'font-size:30px;font-weight:800;margin:3px 0;color:var(--win)'}));
+    ban.appendChild(Object.assign(EL('div','serif fitnum'),{textContent:fmt(cx.lucro),style:'font-size:30px;font-weight:800;margin:3px 0;color:var(--win)'}));
     ban.appendChild(Object.assign(EL('div','muted'),{textContent:'O que o Studio recolheu — vai limpo pras sócias',style:'font-size:13px'}));
     ban.appendChild(Object.assign(EL('div'),{textContent:'Pra cada sócia: '+fmt(cx.lucro/2),style:'font-size:12.5px;font-weight:700;margin-top:5px;color:var(--ink)'}));
     sp.appendChild(ban);
@@ -1459,7 +1467,7 @@ function viewFinanceiro(){
     hd.appendChild(tag);
     pan.appendChild(hd);
     const grid=EL('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin-top:12px';
-    const cell=(lb,vl,strong,col)=>{const d=EL('div');d.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px';d.appendChild(Object.assign(EL('div','muted'),{textContent:lb,style:'font-size:11.5px'}));d.appendChild(Object.assign(EL('div'),{textContent:vl,style:'font-weight:800;margin-top:3px;font-size:'+(strong?'18px':'15px')+(col?(';color:'+col):'')}));return d;};
+    const cell=(lb,vl,strong,col)=>{const d=EL('div');d.style.cssText='background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:11px 12px';d.appendChild(Object.assign(EL('div','muted'),{textContent:lb,style:'font-size:11.5px'}));d.appendChild(Object.assign(EL('div','fitnum'),{textContent:vl,style:'font-weight:800;margin-top:3px;font-size:'+(strong?'18px':'15px')+(col?(';color:'+col):'')}));return d;};
     grid.appendChild(cell('Bruto (fez)',fmt(bruto)));
     grid.appendChild(cell('Vai pro Studio ('+pct+'%)',fmt(recolhido)));
     grid.appendChild(cell('Comissão dela',fmt(comissao)));
